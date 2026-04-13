@@ -24,10 +24,39 @@
             color: var(--text-main);
         }
 
+        /* Przycisk pokazywania/ukrywania menu */
+        #menuToggleBtn {
+            position: absolute;
+            top: 24px;
+            left: 24px;
+            width: 44px;
+            height: 44px;
+            margin: 0;
+            padding: 0;
+            z-index: 101;
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        #menuToggleBtn:hover {
+            background: white;
+            transform: translateY(-1px);
+        }
+
         /* Nowoczesny panel z efektem szkła */
         #ui { 
             position: absolute; 
-            top: 24px; 
+            top: 80px; /* Przesunięte w dół, by zrobić miejsce na przycisk menu */
             left: 24px; 
             background: var(--bg-panel);
             backdrop-filter: blur(12px); /* Glassmorphism */
@@ -38,7 +67,15 @@
             border: 1px solid rgba(255, 255, 255, 0.5);
             z-index: 100; 
             width: 280px; 
-            transition: transform 0.3s ease;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+            transform-origin: top left;
+        }
+
+        /* Klasa do ukrywania UI */
+        #ui.hidden {
+            transform: translateX(calc(-100% - 50px));
+            opacity: 0;
+            pointer-events: none;
         }
 
         h3 { 
@@ -193,13 +230,22 @@
 
         /* Poprawki dla urządzeń mobilnych (iOS / Android) */
         @media (max-width: 600px) {
+            #menuToggleBtn {
+                top: 12px;
+                left: 12px;
+                width: 40px;
+                height: 40px;
+            }
             #ui {
-                top: 10px;
-                left: 10px;
-                width: calc(100% - 60px); /* Zostawia miejsce po prawej na dotyk */
+                top: 64px;
+                left: 12px;
+                width: calc(100% - 72px); /* Zostawia miejsce po prawej na dotyk */
                 padding: 15px;
-                max-height: 40vh; /* Panel nie zajmie więcej niż 40% ekranu */
+                max-height: 50vh; /* Panel nie zajmie więcej niż 50% ekranu */
                 overflow-y: auto;
+            }
+            #ui.hidden {
+                transform: translateX(calc(-100% - 24px));
             }
             h3 { font-size: 16px; margin-bottom: 15px; }
             button { padding: 10px; font-size: 12px; }
@@ -207,6 +253,15 @@
     </style>
 </head>
 <body>
+    <!-- Przycisk menu (Hamburger) -->
+    <button id="menuToggleBtn" title="Pokaż/Ukryj Menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+    </button>
+
     <div id="ui">
         <h3>Przeglądarka STL</h3>
         
@@ -363,6 +418,14 @@
         let currentSnappedPoint = new THREE.Vector3();
 
         // --- OBSŁUGA INTERFEJSU (UI) ---
+        const menuToggleBtn = document.getElementById('menuToggleBtn');
+        const uiPanel = document.getElementById('ui');
+
+        // Przełączanie widoczności menu
+        menuToggleBtn.addEventListener('click', () => {
+            uiPanel.classList.toggle('hidden');
+        });
+
         const autoRotateBtn = document.getElementById('autoRotateBtn');
         autoRotateBtn.onclick = function() {
             controls.autoRotate = !controls.autoRotate;
