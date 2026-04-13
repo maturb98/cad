@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CAD Viewer Pro - STL</title>
+    <title>CAD Viewer Pro - STL & GLB</title>
     <style>
         :root {
             --primary: #2563eb;
             --primary-hover: #1d4ed8;
             --danger: #dc2626;
             --danger-hover: #b91c1c;
+            --success: #10b981;
             --bg-panel: rgba(255, 255, 255, 0.85);
             --text-main: #1e293b;
             --text-muted: #64748b;
@@ -18,7 +19,7 @@
         body { 
             margin: 0; 
             overflow: hidden; 
-            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); /* Lepszy gradient tła */
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); 
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             user-select: none; 
             color: var(--text-main);
@@ -56,10 +57,10 @@
         /* Nowoczesny panel z efektem szkła */
         #ui { 
             position: absolute; 
-            top: 80px; /* Przesunięte w dół, by zrobić miejsce na przycisk menu */
+            top: 80px; 
             left: 24px; 
             background: var(--bg-panel);
-            backdrop-filter: blur(12px); /* Glassmorphism */
+            backdrop-filter: blur(12px); 
             -webkit-backdrop-filter: blur(12px);
             padding: 24px; 
             border-radius: 16px; 
@@ -67,11 +68,18 @@
             border: 1px solid rgba(255, 255, 255, 0.5);
             z-index: 100; 
             width: 280px; 
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
             transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
             transform-origin: top left;
         }
 
-        /* Klasa do ukrywania UI */
+        /* Scrollbar dla panelu */
+        #ui::-webkit-scrollbar { width: 6px; }
+        #ui::-webkit-scrollbar-track { background: transparent; }
+        #ui::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
+        #ui::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.2); }
+
         #ui.hidden {
             transform: translateX(calc(-100% - 50px));
             opacity: 0;
@@ -133,43 +141,176 @@
             cursor: pointer;
         }
 
+        /* Zapisane modele w pamięci */
+        .saved-models-section {
+            background: rgba(255,255,255,0.6);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 20px;
+            display: none; 
+        }
+
+        .saved-models-section h4 {
+            margin: 0 0 10px 0;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+
+        .saved-model-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 8px 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+
+        .saved-model-item:hover {
+            background: #f8fafc;
+            border-color: var(--primary);
+        }
+
+        .saved-model-name {
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 170px;
+            font-weight: 500;
+            color: var(--text-main);
+            flex-grow: 1;
+        }
+        .saved-model-name:hover {
+            color: var(--primary);
+        }
+
+        .delete-model-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 4px;
+            margin: 0 0 0 8px;
+            cursor: pointer;
+            border-radius: 4px;
+            width: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .delete-model-btn:hover {
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--danger);
+        }
+
+        /* Nowe sekcje UI (Wymiary, Kolor, Oświetlenie) */
+        .info-section {
+            background: rgba(255,255,255,0.6);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        #modelInfo { display: none; } /* Pokazywane dopiero po załadowaniu */
+
+        .info-section h4 {
+            margin: 0 0 8px 0;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+
+        .dimensions-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 5px;
+            text-align: center;
+        }
+
+        .dim-box {
+            background: white;
+            padding: 6px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid #e2e8f0;
+        }
+        .dim-box span { display: block; color: var(--text-muted); font-size: 9px; margin-bottom: 2px;}
+
+        /* Kontrolki wizualne */
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+        .setting-row label { 
+            font-weight: 500; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            gap: 6px;
+            color: var(--text-main);
+        }
+        .setting-row span { font-weight: 500; color: var(--text-main); }
+        .setting-row input[type="range"] { width: 100px; margin: 0; cursor: pointer; }
+        .setting-row input[type="checkbox"] { margin: 0; cursor: pointer; width: 14px; height: 14px; accent-color: var(--primary);}
+        .setting-row input[type="color"] { border: none; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; padding: 0; background: none;}
+
         /* Przyciski */
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
         button { 
             width: 100%; 
-            padding: 12px; 
-            margin-bottom: 10px; 
+            padding: 10px; 
             border-radius: 8px; 
             border: none; 
             cursor: pointer; 
             font-weight: 600; 
-            font-size: 13px;
+            font-size: 12px;
             transition: all 0.2s ease;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 6px;
         }
         
-        #autoRotateBtn { 
+        .btn-secondary { 
             background-color: white; 
             color: var(--text-main); 
             border: 1px solid #e2e8f0;
             box-shadow: 0 1px 2px rgba(0,0,0,0.05);
         }
-        #autoRotateBtn:hover { background-color: #f8fafc; }
-        #autoRotateBtn.active { 
+        .btn-secondary:hover { background-color: #f8fafc; }
+        .btn-secondary.active { 
             background-color: #f0fdf4; 
             color: #166534;
             border-color: #bbf7d0;
         }
 
-        #measureBtn { 
+        .btn-primary { 
             background-color: var(--primary); 
             color: white; 
             box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2);
+            margin-bottom: 10px;
         }
-        #measureBtn:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
-        #measureBtn.active { 
+        .btn-primary:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+        .btn-primary.active { 
             background-color: var(--danger); 
             box-shadow: 0 4px 6px rgba(220, 38, 38, 0.2);
         }
@@ -183,12 +324,12 @@
 
         /* Instrukcje */
         #helpText { 
-            font-size: 12px; 
+            font-size: 11px; 
             color: var(--text-muted); 
-            margin-top: 20px; 
-            line-height: 1.6; 
+            margin-top: 15px; 
+            line-height: 1.5; 
             background: rgba(241, 245, 249, 0.7); 
-            padding: 12px; 
+            padding: 10px; 
             border-radius: 8px; 
             border: 1px solid rgba(226, 232, 240, 0.8);
         }
@@ -228,7 +369,22 @@
             pointer-events: none;
         }
 
-        /* Poprawki dla urządzeń mobilnych (iOS / Android) */
+        /* Kostka ViewCube z prawym dolnym rogu */
+        #viewCube {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            width: 120px;
+            height: 120px;
+            z-index: 100;
+            pointer-events: none;
+        }
+        #viewCube canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Poprawki dla urządzeń mobilnych */
         @media (max-width: 600px) {
             #menuToggleBtn {
                 top: 12px;
@@ -239,16 +395,20 @@
             #ui {
                 top: 64px;
                 left: 12px;
-                width: calc(100% - 72px); /* Zostawia miejsce po prawej na dotyk */
+                width: calc(100% - 72px); 
                 padding: 15px;
-                max-height: 50vh; /* Panel nie zajmie więcej niż 50% ekranu */
-                overflow-y: auto;
+                max-height: calc(100vh - 80px); 
             }
             #ui.hidden {
                 transform: translateX(calc(-100% - 24px));
             }
             h3 { font-size: 16px; margin-bottom: 15px; }
-            button { padding: 10px; font-size: 12px; }
+            #viewCube {
+                bottom: 12px;
+                right: 12px;
+                width: 80px;
+                height: 80px;
+            }
         }
     </style>
 </head>
@@ -263,35 +423,95 @@
     </button>
 
     <div id="ui">
-        <h3>Przeglądarka STL</h3>
+        <h3>Przeglądarka 3D</h3>
         
         <div class="file-upload-wrapper">
-            <span class="file-upload-label" id="fileLabel">Kliknij, aby wczytać plik .stl</span>
-            <input type="file" id="fileInput" accept=".stl">
+            <span class="file-upload-label" id="fileLabel">Kliknij, aby wczytać plik .stl lub .glb</span>
+            <input type="file" id="fileInput" accept=".stl,.glb,.gltf">
+        </div>
+
+        <!-- Zapisane modele w pamięci -->
+        <div class="saved-models-section" id="savedModelsSection">
+            <h4>Zapisane pliki</h4>
+            <div id="savedModelsList"></div>
+        </div>
+
+        <div class="info-section" id="visualSettings">
+            <h4>Oświetlenie i Wygląd</h4>
+            
+            <div class="setting-row" style="margin-top: 0;">
+                <label for="colorPicker">Kolor materiału:</label>
+                <input type="color" id="colorPicker" value="#cccccc">
+            </div>
+            
+            <div class="setting-row">
+                <label><input type="checkbox" id="shadowToggle" checked> Pokaż cienie</label>
+            </div>
+            
+            <div class="setting-row">
+                <label><input type="checkbox" id="flatShadingToggle"> Twarde krawędzie</label>
+            </div>
+            
+            <div class="setting-row">
+                <label><input type="checkbox" id="unlitToggle"> Brak światła (Płaski)</label>
+            </div>
+            
+            <div class="setting-row">
+                <span>Siła głównego:</span>
+                <input type="range" id="dirLightSlider" min="0" max="3" step="0.1" value="0.8">
+            </div>
+            
+            <div class="setting-row">
+                <span>Rozproszenie:</span>
+                <input type="range" id="hemiLightSlider" min="0" max="3" step="0.1" value="0.6">
+            </div>
+            
+            <div class="setting-row">
+                <span title="Efekt Wschód - Zachód słońca">Słońce (Czas):</span>
+                <input type="range" id="lightAngleSlider" min="0" max="180" step="1" value="90">
+            </div>
+        </div>
+
+        <div class="info-section" id="modelInfo">
+            <h4>Gabaryty modelu</h4>
+            <div class="dimensions-grid">
+                <div class="dim-box"><span>Szer. (X)</span><div id="dimX">-</div></div>
+                <div class="dim-box"><span>Wys. (Y)</span><div id="dimY">-</div></div>
+                <div class="dim-box"><span>Głęb. (Z)</span><div id="dimZ">-</div></div>
+            </div>
         </div>
         
-        <button id="autoRotateBtn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.13 15.57a10 10 0 1 0 4.43-12.15L2 6"/></svg>
-            Auto-Obrót: WYŁ
-        </button>
-        <button id="measureBtn">
+        <button id="measureBtn" class="btn-primary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M2 12l4-4M2 12l4 4M22 12l-4-4M22 12l-4 4"/></svg>
             Tryb Mierzenia: WYŁ
         </button>
+
+        <div class="btn-group">
+            <button id="autoRotateBtn" class="btn-secondary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.13 15.57a10 10 0 1 0 4.43-12.15L2 6"/></svg>
+                Obrót
+            </button>
+            <button id="resetCamBtn" class="btn-secondary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Resetuj kamerę
+            </button>
+        </div>
+
         <button id="clearBtn">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             Wyczyść pomiary
         </button>
         
         <div id="helpText">
-            <b>Podgląd:</b> Lewy przycisk myszy<br>
-            <b>Przesuwanie:</b> Prawy przycisk myszy<br>
+            <b>Podgląd:</b> Lewy przycisk (1 palec)<br>
+            <b>Przesuwanie:</b> Prawy przycisk (2 palce)<br>
             <b>Mierzenie:</b> Aktywuj i klikaj w krawędzie
         </div>
     </div>
     
     <div id="loader">Wczytywanie modelu...</div>
     <div id="labels-container"></div>
+    <div id="viewCube"></div>
 
     <script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
     <script type="importmap"> 
@@ -307,22 +527,71 @@
         import * as THREE from 'three';
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-        // --- SCENA I KAMERA ---
+        // --- INDEXED DB (Zapisywanie w pamięci przeglądarki) ---
+        const dbName = 'CADViewerDB';
+        const storeName = 'models';
+        let db;
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(dbName, 1);
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => { db = request.result; resolve(); };
+                request.onupgradeneeded = (e) => {
+                    db = e.target.result;
+                    if (!db.objectStoreNames.contains(storeName)) {
+                        db.createObjectStore(storeName, { keyPath: 'id', autoIncrement: true });
+                    }
+                };
+            });
+        }
+
+        async function saveModelToDB(name, arrayBuffer) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const model = { name, data: arrayBuffer, timestamp: Date.now() };
+                const request = store.add(model);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function getAllModelsFromDB() {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readonly');
+                const store = transaction.objectStore(storeName);
+                const request = store.getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function deleteModelFromDB(id) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.delete(id);
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // --- SCENA GŁÓWNA I KAMERA ---
         const scene = new THREE.Scene();
-        // Lepszy, bardziej neutralny kolor mgły/tła w scenie, pasujący do gradientu CSS
-        scene.fog = new THREE.Fog(0xe2e8f0, 500, 2000); 
 
         const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 1000000);
         camera.position.set(200, 200, 200);
 
-        // Renderer z włączonym ulepszonym wygładzaniem i jakością
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); // alpha: true pozwala przebijać gradientowi tła
+        // logarithmicDepthBuffer: true ZAPOBIEGA MIGOTANIU POWIERZCHNI NA DUŻYCH SKALACH
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarithmicDepthBuffer: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(window.devicePixelRatio); // Ostrzejszy obraz na ekranach wysokiej rozdzielczości
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); 
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping; // Bardziej realistyczne oświetlenie
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.0;
         document.body.appendChild(renderer.domElement);
         
@@ -331,23 +600,76 @@
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.05;
-        controls.autoRotateSpeed = 1.5; // Nieco wolniejszy, bardziej elegancki obrót
+        controls.autoRotateSpeed = 1.5;
         controls.minDistance = 1;
 
-        // --- ULEPSZONE OŚWIETLENIE ---
-        // Rozproszone, miękkie światło z góry (niebieskawe) i z dołu (ciepłe) - efekt "Hemisphere"
+        // --- VIEW CUBE (Kostka Nawigacyjna) ---
+        const viewCubeDiv = document.getElementById('viewCube');
+        const cubeScene = new THREE.Scene();
+        const cubeCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+        cubeCamera.position.z = 5;
+
+        const cubeRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        cubeRenderer.setSize(120, 120);
+        viewCubeDiv.appendChild(cubeRenderer.domElement);
+
+        const cubeAmbientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        cubeScene.add(cubeAmbientLight);
+        const cubeDirLight = new THREE.DirectionalLight(0xffffff, 0.5);
+        cubeDirLight.position.set(10, 20, 20);
+        cubeScene.add(cubeDirLight);
+
+        function createCubeTexture(text) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, 128, 128);
+            
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(0, 0, 128, 128);
+            
+            ctx.fillStyle = '#334155';
+            ctx.font = 'bold 24px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 64, 64);
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            return texture;
+        }
+
+        const cubeMaterials = [
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('PRAWA') }), 
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('LEWA') }),  
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('GÓRA') }),  
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('DÓŁ') }),   
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('PRZÓD') }), 
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('TYŁ') })    
+        ];
+
+        const viewCubeMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), cubeMaterials);
+        cubeScene.add(viewCubeMesh);
+
+        const smallAxes = new THREE.AxesHelper(1.5);
+        cubeScene.add(smallAxes);
+
+        // --- OŚWIETLENIE SCENY GŁÓWNEJ ---
         const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
         hemiLight.position.set(0, 200, 0);
         scene.add(hemiLight);
 
-        // Główne światło kierunkowe rzucające cień
         const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
         dirLight.position.set(100, 200, 50);
         dirLight.castShadow = true;
-        // Zmiękczenie cieni
         dirLight.shadow.mapSize.width = 2048;
         dirLight.shadow.mapSize.height = 2048;
-        dirLight.shadow.bias = -0.0001;
+        // Bazowy mały bias (część zapobiegania trądzikowi cieni)
+        dirLight.shadow.bias = -0.0005;
         scene.add(dirLight);
 
         // --- ŚRODOWISKO ---
@@ -357,57 +679,56 @@
             if(planeMesh) scene.remove(planeMesh);
             if(gridHelper) scene.remove(gridHelper);
 
-            // Niewidzialna podłoga rzucająca cień
             planeMesh = new THREE.Mesh(
                 new THREE.PlaneGeometry(size * 10, size * 10), 
-                new THREE.ShadowMaterial({ opacity: 0.2 }) // Zamiast szarej podłogi, używamy tylko cienia!
+                new THREE.ShadowMaterial({ opacity: 0.35 }) 
             );
             planeMesh.rotation.x = -Math.PI / 2;
             planeMesh.position.y = yOffset;
-            planeMesh.receiveShadow = true;
+            planeMesh.receiveShadow = document.getElementById('shadowToggle').checked;
             scene.add(planeMesh);
 
-            // Delikatniejsza, nowoczesna siatka
             gridHelper = new THREE.GridHelper(size * 4, 40, 0x94a3b8, 0xcbd5e1);
             gridHelper.material.opacity = 0.4;
             gridHelper.material.transparent = true;
             gridHelper.position.y = yOffset;
             scene.add(gridHelper);
-            
-            // Dostosowanie mgły do rozmiaru modelu
-            scene.fog.near = size * 2;
-            scene.fog.far = size * 10;
         }
 
         // --- ZMIENNE GLOBALNE ---
         let currentModel = new THREE.Group();
         scene.add(currentModel);
         let globalModelSize = 100;
-        
-        // Płaszczyzna clippingPlane usunięta z materiału
+        let initialCameraPos = new THREE.Vector3(); 
 
-        // Ulepszony Materiał CAD
+        // Główne materiały (zwiększony polygonOffset likwiduje walkę krawędzi)
         const cadMaterial = new THREE.MeshStandardMaterial({ 
             color: 0xcccccc, 
-            roughness: 0.4, // Nieco bardziej błyszczący
-            metalness: 0.3, // Więcej metaliczności
+            roughness: 0.4, 
+            metalness: 0.3, 
             polygonOffset: true, 
-            polygonOffsetFactor: 1, 
-            polygonOffsetUnits: 1,
-            side: THREE.DoubleSide
+            polygonOffsetFactor: 2, 
+            polygonOffsetUnits: 2,
+            side: THREE.DoubleSide,
+            flatShading: false
         });
 
-        // --- POMIARY ---
+        const basicMaterial = new THREE.MeshBasicMaterial({ 
+            color: 0xcccccc, 
+            side: THREE.DoubleSide 
+        });
+
+        // --- POMIARY RĘCZNE ---
         let isMeasuring = false;
         let measurePoints = [];
         const measurementsGroup = new THREE.Group();
         scene.add(measurementsGroup);
         const htmlLabels = [];
         const labelsContainer = document.getElementById('labels-container');
+        
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
 
-        // Znacznik przyciągania - estetyczniejszy, półprzezroczysty
         const snapMarker = new THREE.Mesh(
             new THREE.SphereGeometry(1, 16, 16), 
             new THREE.MeshBasicMaterial({color: 0x2563eb, transparent: true, opacity: 0.8, depthTest: false})
@@ -417,11 +738,105 @@
         snapMarker.visible = false;
         let currentSnappedPoint = new THREE.Vector3();
 
-        // --- OBSŁUGA INTERFEJSU (UI) ---
+        // --- OBSŁUGA INTERFEJSU WIZUALNEGO ---
+        const colorPicker = document.getElementById('colorPicker');
+        colorPicker.addEventListener('input', (e) => {
+            cadMaterial.color.set(e.target.value);
+            basicMaterial.color.set(e.target.value);
+        });
+
+        let baseDirLightIntensity = 0.8;
+        document.getElementById('dirLightSlider').addEventListener('input', (e) => {
+            baseDirLightIntensity = parseFloat(e.target.value);
+            updateLightPosition(); 
+        });
+        
+        document.getElementById('hemiLightSlider').addEventListener('input', (e) => {
+            hemiLight.intensity = parseFloat(e.target.value);
+        });
+
+        let currentLightAngle = 90;
+        document.getElementById('lightAngleSlider').addEventListener('input', (e) => {
+            currentLightAngle = parseFloat(e.target.value);
+            updateLightPosition();
+        });
+
+        // Kolory symulujące Pory Dnia
+        const colorSunrise = new THREE.Color(0xff7a00); // Ciepły pomarańczowy wschód
+        const colorNoon = new THREE.Color(0xffffff);    // Czysta biel w południe
+        const colorSunset = new THREE.Color(0xff4500);  // Głęboka czerwień/pomarańcz zachód
+        const hemiDay = new THREE.Color(0xffffff);
+        const hemiDusk = new THREE.Color(0x4a6eb8);     // Chłodny niebieskawy odcień wieczoru/poranka
+
+        function updateLightPosition() {
+            if(!globalModelSize) return;
+
+            // Kąt od 0 (Wschód) do 180 (Zachód)
+            const angleRad = currentLightAngle * Math.PI / 180;
+            const radius = globalModelSize * 1.5;
+            
+            // X (pozycja horyzontalna) leci od minusa do plusa
+            // Y (wysokość nad modelem) rośnie do połowy i maleje, imitując łuk
+            dirLight.position.set(
+                -Math.cos(angleRad) * radius, 
+                Math.sin(angleRad) * radius + (globalModelSize * 0.1), // Minimalna wysokość aby cienie zawsze istniały
+                Math.sin(angleRad) * radius * 0.8 // Wychylenie w Z by lepiej oświetlać z ukosa
+            );
+
+            // Interpolacja Koloru Głównego Światła (Złota godzina -> Pełne słońce -> Złota godzina)
+            if (currentLightAngle <= 90) {
+                const t = currentLightAngle / 90;
+                dirLight.color.copy(colorSunrise).lerp(colorNoon, t);
+                // Rano światło jest słabsze, rośnie do południa
+                dirLight.intensity = baseDirLightIntensity * (0.3 + t * 0.7);
+            } else {
+                const t = (currentLightAngle - 90) / 90;
+                dirLight.color.copy(colorNoon).lerp(colorSunset, t);
+                // Od południa słabnie ku zachodowi
+                dirLight.intensity = baseDirLightIntensity * (1 - t * 0.7);
+            }
+            
+            // Zmiana barwy Światła Otoczenia (HemisphereLight) 
+            // Cienie stają się chłodniejsze (niebieskawe) podczas wschodu/zachodu słońca
+            const hemiT = Math.abs(currentLightAngle - 90) / 90; // 0 w południe, 1 na krańcach
+            hemiLight.color.copy(hemiDay).lerp(hemiDusk, hemiT);
+        }
+
+        document.getElementById('shadowToggle').addEventListener('change', (e) => {
+            const enabled = e.target.checked;
+            dirLight.castShadow = enabled;
+            if(planeMesh) {
+                planeMesh.receiveShadow = enabled;
+                planeMesh.material.needsUpdate = true;
+            }
+            
+            currentModel.traverse((child) => {
+                if (child.isMesh) {
+                    child.castShadow = enabled;
+                    child.receiveShadow = enabled;
+                    if(child.material) child.material.needsUpdate = true;
+                }
+            });
+        });
+
+        document.getElementById('flatShadingToggle').addEventListener('change', (e) => {
+            cadMaterial.flatShading = e.target.checked;
+            cadMaterial.needsUpdate = true;
+        });
+
+        document.getElementById('unlitToggle').addEventListener('change', (e) => {
+            const isUnlit = e.target.checked;
+            currentModel.traverse((child) => {
+                if (child.isMesh && !child.isLine) {
+                    child.material = isUnlit ? basicMaterial : cadMaterial;
+                }
+            });
+        });
+
+        // --- OBSŁUGA MENU I PRZYCISKÓW ---
         const menuToggleBtn = document.getElementById('menuToggleBtn');
         const uiPanel = document.getElementById('ui');
 
-        // Przełączanie widoczności menu
         menuToggleBtn.addEventListener('click', () => {
             uiPanel.classList.toggle('hidden');
         });
@@ -430,9 +845,15 @@
         autoRotateBtn.onclick = function() {
             controls.autoRotate = !controls.autoRotate;
             this.classList.toggle('active', controls.autoRotate);
-            this.innerHTML = controls.autoRotate ? 
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.13 15.57a10 10 0 1 0 4.43-12.15L2 6"/></svg> Auto-Obrót: WŁ' : 
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.13 15.57a10 10 0 1 0 4.43-12.15L2 6"/></svg> Auto-Obrót: WYŁ';
+        };
+
+        const resetCamBtn = document.getElementById('resetCamBtn');
+        resetCamBtn.onclick = function() {
+            if(initialCameraPos.length() > 0) {
+                camera.position.copy(initialCameraPos);
+                controls.target.set(0, 0, 0);
+                controls.update();
+            }
         };
 
         const measureBtn = document.getElementById('measureBtn');
@@ -445,13 +866,11 @@
             
             if(isMeasuring) {
                 controls.mouseButtons = { LEFT: null, RIGHT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN };
-                controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN }; // Wyłącza obrót 1 palcem, pozwala na kliknięcie
-                document.getElementById('helpText').innerHTML = "<b>Tryb Mierzenia Aktywny</b><br>Kursor przyciąga się do krawędzi.<br>Kliknij <b>Lewym Przyciskiem</b> (lub dotknij) aby postawić punkt.<br><b>Prawy Przycisk</b> (lub dwa palce) obraca kamerę.";
+                controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN }; 
                 if(controls.autoRotate) autoRotateBtn.click();
             } else {
                 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY };
-                controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }; // Przywraca domyślny dotyk
-                document.getElementById('helpText').innerHTML = "<b>Podgląd:</b> Lewy przycisk (1 palec)<br><b>Przesuwanie:</b> Prawy przycisk (2 palce)<br><b>Mierzenie:</b> Aktywuj i klikaj w krawędzie";
+                controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }; 
                 snapMarker.visible = false;
                 measurePoints = [];
             }
@@ -464,56 +883,179 @@
             measurePoints = [];
         };
 
-        // --- ŁADOWANIE PLIKÓW ---
+        // --- ŁADOWANIE PLIKÓW I PAMIĘĆ ---
         const fileInput = document.getElementById('fileInput');
         const fileLabel = document.getElementById('fileLabel');
         const loaderUi = document.getElementById('loader');
+        const modelInfo = document.getElementById('modelInfo');
+        const savedModelsSection = document.getElementById('savedModelsSection');
+        const savedModelsList = document.getElementById('savedModelsList');
+
+        async function updateSavedModelsUI() {
+            if (!db) return;
+            const models = await getAllModelsFromDB();
+            
+            savedModelsList.innerHTML = '';
+            
+            if (models.length > 0) {
+                savedModelsSection.style.display = 'block';
+                models.sort((a,b) => b.timestamp - a.timestamp).forEach(model => {
+                    const item = document.createElement('div');
+                    item.className = 'saved-model-item';
+                    
+                    const nameSpan = document.createElement('div');
+                    nameSpan.className = 'saved-model-name';
+                    nameSpan.textContent = model.name;
+                    nameSpan.title = model.name;
+                    nameSpan.onclick = () => {
+                        loaderUi.style.display = 'block';
+                        fileLabel.textContent = `Wczytano z pamięci: ${model.name}`;
+                        setTimeout(() => loadModel(model.data, model.name), 50);
+                    };
+
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'delete-model-btn';
+                    delBtn.title = "Usuń z pamięci";
+                    delBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+                    delBtn.onclick = async (e) => {
+                        e.stopPropagation();
+                        await deleteModelFromDB(model.id);
+                        updateSavedModelsUI();
+                    };
+
+                    item.appendChild(nameSpan);
+                    item.appendChild(delBtn);
+                    savedModelsList.appendChild(item);
+                });
+            } else {
+                savedModelsSection.style.display = 'none';
+            }
+        }
+
+        initDB().then(() => {
+            updateSavedModelsUI();
+        }).catch(err => console.error("Błąd bazy danych:", err));
+
+        function loadModel(arrayBuffer, filename) {
+            currentModel.clear();
+            document.getElementById('clearBtn').click();
+            
+            const isGLB = filename.toLowerCase().endsWith('.glb') || filename.toLowerCase().endsWith('.gltf');
+
+            try {
+                if (isGLB) {
+                    const loader = new GLTFLoader();
+                    loader.parse(arrayBuffer, '', (gltf) => {
+                        const model = gltf.scene;
+                        
+                        model.scale.set(1000, 1000, 1000);
+                        model.updateMatrixWorld(true);
+
+                        const box = new THREE.Box3().setFromObject(model);
+                        const center = box.getCenter(new THREE.Vector3());
+                        model.position.sub(center);
+                        model.updateMatrixWorld(true);
+
+                        const isUnlit = document.getElementById('unlitToggle').checked;
+                        const activeMaterial = isUnlit ? basicMaterial : cadMaterial;
+                        const shadowsEnabled = document.getElementById('shadowToggle').checked;
+
+                        model.traverse((child) => {
+                            if (child.isMesh) {
+                                child.material = activeMaterial;
+                                child.castShadow = shadowsEnabled;
+                                child.receiveShadow = shadowsEnabled;
+
+                                if (child.geometry) {
+                                    const edgesGeo = new THREE.EdgesGeometry(child.geometry, 15);
+                                    const edgesMat = new THREE.LineBasicMaterial({color: 0x334155, linewidth: 1, transparent: true, opacity: 0.5});
+                                    child.add(new THREE.LineSegments(edgesGeo, edgesMat));
+                                }
+                            }
+                        });
+
+                        currentModel.add(model);
+
+                        const finalBox = new THREE.Box3().setFromObject(currentModel);
+                        const boxSize = finalBox.getSize(new THREE.Vector3());
+                        
+                        document.getElementById('dimX').innerText = boxSize.x.toFixed(1);
+                        document.getElementById('dimY').innerText = boxSize.y.toFixed(1);
+                        document.getElementById('dimZ').innerText = boxSize.z.toFixed(1);
+                        modelInfo.style.display = 'block'; 
+
+                        dopasujScene(finalBox);
+                        loaderUi.style.display = 'none';
+                    });
+                } else {
+                    const loader = new STLLoader();
+                    const geometry = loader.parse(arrayBuffer);
+
+                    geometry.center();
+                    geometry.computeVertexNormals();
+
+                    const isUnlit = document.getElementById('unlitToggle').checked;
+                    const activeMaterial = isUnlit ? basicMaterial : cadMaterial;
+                    const shadowsEnabled = document.getElementById('shadowToggle').checked;
+
+                    const mesh = new THREE.Mesh(geometry, activeMaterial);
+                    mesh.castShadow = shadowsEnabled;
+                    mesh.receiveShadow = shadowsEnabled;
+                    
+                    const edgesGeo = new THREE.EdgesGeometry(geometry, 15);
+                    const edgesMat = new THREE.LineBasicMaterial({color: 0x334155, linewidth: 1, transparent: true, opacity: 0.5});
+                    mesh.add(new THREE.LineSegments(edgesGeo, edgesMat));
+                    
+                    currentModel.add(mesh);
+
+                    geometry.computeBoundingBox();
+                    
+                    const boxSize = geometry.boundingBox.getSize(new THREE.Vector3());
+                    document.getElementById('dimX').innerText = boxSize.x.toFixed(1);
+                    document.getElementById('dimY').innerText = boxSize.y.toFixed(1);
+                    document.getElementById('dimZ').innerText = boxSize.z.toFixed(1);
+                    modelInfo.style.display = 'block'; 
+
+                    dopasujScene(geometry.boundingBox);
+                    loaderUi.style.display = 'none';
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Wystąpił błąd podczas ładowania modelu.");
+                loaderUi.style.display = 'none';
+            }
+        }
 
         fileInput.onchange = (e) => {
             const file = e.target.files[0];
             if (!file) return;
 
-            // Zmiana tekstu przycisku
             let shortName = file.name;
             if(shortName.length > 20) shortName = shortName.substring(0, 17) + '...';
             fileLabel.textContent = `Wczytano: ${shortName}`;
             
             loaderUi.style.display = 'block';
-
-            const url = URL.createObjectURL(file);
-
-            // Reset stanu
-            currentModel.clear();
-            document.getElementById('clearBtn').click();
-
-            const loader = new STLLoader();
-            loader.load(url, (geometry) => {
-                geometry.center();
-                geometry.computeVertexNormals();
-
-                const mesh = new THREE.Mesh(geometry, cadMaterial);
-                mesh.castShadow = true;
-                mesh.receiveShadow = true;
+            
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                const arrayBuffer = ev.target.result;
                 
-                // Cieńsze, dyskretniejsze krawędzie
-                const edgesGeo = new THREE.EdgesGeometry(geometry, 15);
-                const edgesMat = new THREE.LineBasicMaterial({color: 0x334155, linewidth: 1, transparent: true, opacity: 0.5});
-                mesh.add(new THREE.LineSegments(edgesGeo, edgesMat));
-                
-                currentModel.add(mesh);
+                try {
+                    await saveModelToDB(file.name, arrayBuffer);
+                    updateSavedModelsUI();
+                } catch (err) {
+                    console.error("Nie udało się zapisać w pamięci:", err);
+                }
 
-                geometry.computeBoundingBox();
-                dopasujScene(geometry.boundingBox);
-                URL.revokeObjectURL(url);
+                loadModel(arrayBuffer, file.name);
+            };
+            reader.onerror = () => {
+                alert("Błąd odczytu pliku");
                 loaderUi.style.display = 'none';
-            }, undefined, function ( error ) {
-                console.error( error );
-                alert("Wystąpił błąd podczas ładowania pliku STL.");
-                loaderUi.style.display = 'none';
-            });
+            };
+            reader.readAsArrayBuffer(file);
         };
 
-        // --- DOSTOSOWANIE SCENY DO WIELKOŚCI MODELU ---
         function dopasujScene(box) {
             const sizeVector = box.getSize(new THREE.Vector3());
             globalModelSize = Math.max(sizeVector.x, sizeVector.y, sizeVector.z);
@@ -522,28 +1064,41 @@
             camera.far = globalModelSize * 50;
             camera.updateProjectionMatrix();
             
-            // Kamera ustawiona nieco bardziej z góry i pod lepszym kątem (Izometria)
-            camera.position.set(globalModelSize * 1.2, globalModelSize * 0.8, globalModelSize * 1.2);
+            initialCameraPos.set(globalModelSize * 1.2, globalModelSize * 0.8, globalModelSize * 1.2);
+            camera.position.copy(initialCameraPos);
+            
             controls.target.set(0, 0, 0);
             controls.maxDistance = globalModelSize * 10;
             
-            dirLight.position.set(globalModelSize, globalModelSize*1.5, globalModelSize);
-            dirLight.shadow.camera.top = globalModelSize; 
-            dirLight.shadow.camera.bottom = -globalModelSize;
-            dirLight.shadow.camera.left = -globalModelSize; 
-            dirLight.shadow.camera.right = globalModelSize;
+            updateLightPosition();
+            
+            dirLight.shadow.camera.near = globalModelSize * 0.01;
+            dirLight.shadow.camera.far = globalModelSize * 5;
+            
+            // Poprawka granic cieni
+            dirLight.shadow.camera.top = globalModelSize * 1.2; 
+            dirLight.shadow.camera.bottom = -globalModelSize * 1.2;
+            dirLight.shadow.camera.left = -globalModelSize * 1.2; 
+            dirLight.shadow.camera.right = globalModelSize * 1.2;
+            
+            // NORMAL BIAS: Całkowicie likwiduje pasiaste cienie (Shadow Acne) na płaskich profilach.
+            dirLight.shadow.normalBias = globalModelSize * 0.002;
+            
             dirLight.shadow.camera.updateProjectionMatrix();
 
             createEnvironment(globalModelSize, box.min.y - (globalModelSize * 0.02));
         }
 
-        // --- SNAPPING (PRZYCIĄGANIE) DLA MIERZENIA ---
         function calculateSnappedPoint(intersect) {
+            if (!intersect || !intersect.point) return new THREE.Vector3();
+            
             const hitPoint = intersect.point;
             const face = intersect.face;
             const object = intersect.object;
             
-            if (!face || !object.geometry.attributes.position) return hitPoint;
+            if (!face || typeof face.a === 'undefined' || typeof face.b === 'undefined' || typeof face.c === 'undefined' || !object || !object.geometry || !object.geometry.attributes.position) {
+                return hitPoint;
+            }
 
             const posAttr = object.geometry.attributes.position;
             const matrixWorld = object.matrixWorld;
@@ -554,7 +1109,6 @@
 
             const snapThreshold = globalModelSize * 0.03; 
 
-            // Najbliższy wierzchołek
             const distA = hitPoint.distanceTo(vA);
             const distB = hitPoint.distanceTo(vB);
             const distC = hitPoint.distanceTo(vC);
@@ -566,7 +1120,6 @@
                 return vC;
             }
 
-            // Najbliższa krawędź
             const lineAB = new THREE.Line3(vA, vB);
             const lineBC = new THREE.Line3(vB, vC);
             const lineCA = new THREE.Line3(vC, vA);
@@ -586,7 +1139,6 @@
             return hitPoint;
         }
 
-        // --- ZDARZENIA MYSZY ---
         window.addEventListener('pointermove', (e) => {
             if (!isMeasuring || currentModel.children.length === 0) return;
             
@@ -596,8 +1148,7 @@
             raycaster.setFromCamera(mouse, camera);
             const hits = raycaster.intersectObject(currentModel, true);
             
-            // Filtrujemy tylko siatki z twarzami
-            const validHits = hits.filter(hit => hit.object.isMesh && hit.face);
+            const validHits = hits.filter(hit => hit && hit.object && hit.object.isMesh && hit.face && typeof hit.face.a !== 'undefined');
 
             if (validHits.length > 0) {
                 currentSnappedPoint = calculateSnappedPoint(validHits[0]);
@@ -612,30 +1163,27 @@
 
         renderer.domElement.addEventListener('pointerdown', (e) => {
             if (!isMeasuring) return;
-            // Ignorujemy prawy przycisk myszy
             if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-            // Aktualizujemy pozycję punktu dla dotyku i myszy w momencie kliknięcia
             mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
             mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
             
             raycaster.setFromCamera(mouse, camera);
             const hits = raycaster.intersectObject(currentModel, true);
-            const validHits = hits.filter(hit => hit.object.isMesh && hit.face);
+            
+            const validHits = hits.filter(hit => hit && hit.object && hit.object.isMesh && hit.face && typeof hit.face.a !== 'undefined');
 
             if (validHits.length === 0) return;
 
             const p = calculateSnappedPoint(validHits[0]);
             measurePoints.push(p);
             
-            // Elegancka czerwona kropka
             const dot = new THREE.Mesh(
                 new THREE.SphereGeometry(1, 16, 16), 
                 new THREE.MeshBasicMaterial({color: 0xdc2626, depthTest: false})
             );
             dot.position.copy(p); 
             
-            // Skalowanie kropki do odległości kamery
             const distToCam = camera.position.distanceTo(p);
             dot.scale.setScalar(distToCam * 0.005);
             
@@ -644,7 +1192,6 @@
             if (measurePoints.length === 2) {
                 const p1 = measurePoints[0], p2 = measurePoints[1];
                 
-                // Linia wymiarowa z odpowiednim kolorem
                 const lineGeo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
                 measurementsGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({color: 0xdc2626, linewidth: 2, depthTest: false})));
                 
@@ -668,11 +1215,14 @@
             }
         });
 
-        // --- PĘTLA ---
         function animate() {
             requestAnimationFrame(animate);
             controls.update();
             
+            cubeCamera.position.copy(camera.position).sub(controls.target).normalize().multiplyScalar(6);
+            cubeCamera.lookAt(0, 0, 0); 
+            cubeRenderer.render(cubeScene, cubeCamera);
+
             htmlLabels.forEach(l => {
                 const v = l.position.clone().project(camera);
                 l.element.style.opacity = v.z > 1 ? '0' : '1'; 
