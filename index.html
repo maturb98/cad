@@ -2,28 +2,31 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CAD Viewer Pro - STL & GLB</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Qgesto CAD Viewer</title>
     <style>
         :root {
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
+            /* Zaktualizowana kolorystyka - bardzo premium (czerwień, biel, szarość) */
+            --primary: #9f1239; /* Elegancka, głęboka czerwień */
+            --primary-hover: #881337;
             --danger: #dc2626;
             --danger-hover: #b91c1c;
             --success: #10b981;
-            --bg-panel: rgba(255, 255, 255, 0.85);
-            --text-main: #1e293b;
-            --text-muted: #64748b;
+            --bg-panel: rgba(255, 255, 255, 0.95);
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-color: #d1d5db;
         }
 
         body { 
             margin: 0; 
             overflow: hidden; 
-            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); 
+            background: linear-gradient(135deg, #f9fafb 0%, #e5e7eb 100%); 
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             user-select: none; 
             color: var(--text-main);
             touch-action: none;
+            -webkit-font-smoothing: antialiased;
         }
 
         #menuToggleBtn {
@@ -63,20 +66,22 @@
             -webkit-backdrop-filter: blur(12px);
             padding: 24px; 
             border-radius: 16px; 
-            box-shadow: 0 10px 30px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05);
-            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid rgba(255, 255, 255, 0.8);
             z-index: 100; 
-            width: 280px; 
+            width: 300px; 
             max-height: calc(100vh - 120px);
             overflow-y: auto;
+            overflow-x: hidden;
             transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
             transform-origin: top left;
+            box-sizing: border-box;
         }
 
         #ui::-webkit-scrollbar { width: 6px; }
         #ui::-webkit-scrollbar-track { background: transparent; }
-        #ui::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
-        #ui::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.2); }
+        #ui::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 10px; }
+        #ui::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.25); }
 
         #ui.hidden {
             transform: translateX(calc(-100% - 50px));
@@ -84,37 +89,60 @@
             pointer-events: none;
         }
 
-        h3 { 
-            margin: 0 0 20px 0; 
-            font-size: 18px; 
-            font-weight: 700;
-            color: var(--text-main); 
+        .brand-header {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 8px;
-        }
-        
-        h3::before {
-            content: '';
-            display: block;
-            width: 12px;
-            height: 12px;
-            background-color: var(--primary);
-            border-radius: 3px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
         }
 
-        /* =============================================
-           iOS FIX: Nowa metoda uploadu pliku
-           - Ukryty input NIE jest w labelce
-           - Przycisk wywołuje .click() na inpucie
-           - accept="*/*" pokazuje WSZYSTKIE pliki na iOS
-        ============================================= */
+        .brand-title {
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 6px;
+            color: var(--text-main);
+            margin: 0 0 4px 0;
+            text-transform: uppercase;
+        }
+
+        .brand-link {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-decoration: none;
+            letter-spacing: 1px;
+            margin-bottom: 14px;
+            transition: color 0.2s ease;
+        }
+
+        .brand-link:hover {
+            color: var(--primary);
+        }
+
+        .brand-subtitle {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        h3 { 
+            margin: 0 0 15px 0; 
+            font-size: 14px; 
+            font-weight: 700;
+            color: var(--text-muted); 
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* iOS Fix File Upload */
         .file-upload-wrapper {
             position: relative;
             margin-bottom: 20px;
         }
 
-        /* Rzeczywisty input ukryty za pomocą visibility+size zamiast opacity w labelce */
         #fileInput {
             position: fixed;
             top: -9999px;
@@ -124,20 +152,19 @@
             opacity: 0;
         }
 
-        /* Widoczny przycisk wyzwalający input */
         #fileUploadBtn {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
             width: 100%;
-            padding: 12px;
+            padding: 14px;
             background: white;
             border: 2px dashed #cbd5e1;
             border-radius: 8px;
-            color: var(--text-muted);
+            color: var(--text-main);
             font-size: 13px;
-            font-weight: 500;
+            font-weight: 600;
             cursor: pointer;
             transition: all 0.2s ease;
             box-sizing: border-box;
@@ -147,7 +174,7 @@
         #fileUploadBtn:hover, #fileUploadBtn:active {
             border-color: var(--primary);
             color: var(--primary);
-            background: #eff6ff;
+            background: #fffbeb;
         }
 
         #fileLabel {
@@ -155,25 +182,17 @@
             font-size: 11px;
             color: var(--text-muted);
             text-align: center;
-            margin-top: 5px;
+            margin-top: 8px;
             word-break: break-all;
         }
 
         .saved-models-section {
-            background: rgba(255,255,255,0.6);
-            border: 1px solid rgba(226, 232, 240, 0.8);
+            background: rgba(255,255,255,0.7);
+            border: 1px solid var(--border-color);
             border-radius: 8px;
             padding: 12px;
             margin-bottom: 20px;
             display: none; 
-        }
-
-        .saved-models-section h4 {
-            margin: 0 0 10px 0;
-            font-size: 12px;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            letter-spacing: 0.5px;
         }
 
         .saved-model-item {
@@ -185,7 +204,7 @@
             border-radius: 6px;
             margin-bottom: 8px;
             font-size: 12px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--border-color);
             transition: all 0.2s ease;
         }
 
@@ -204,9 +223,6 @@
             color: var(--text-main);
             flex-grow: 1;
         }
-        .saved-model-name:hover {
-            color: var(--primary);
-        }
 
         .delete-model-btn {
             background: transparent;
@@ -217,9 +233,6 @@
             cursor: pointer;
             border-radius: 4px;
             width: auto;
-            display: flex;
-            align-items: center;
-            justify-content: center;
         }
 
         .delete-model-btn:hover {
@@ -228,22 +241,14 @@
         }
 
         .info-section {
-            background: rgba(255,255,255,0.6);
-            border: 1px solid rgba(226, 232, 240, 0.8);
+            background: rgba(255,255,255,0.7);
+            border: 1px solid var(--border-color);
             border-radius: 8px;
             padding: 12px;
             margin-bottom: 15px;
         }
 
         #modelInfo { display: none; }
-
-        .info-section h4 {
-            margin: 0 0 8px 0;
-            font-size: 12px;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            letter-spacing: 0.5px;
-        }
 
         .dimensions-grid {
             display: grid;
@@ -254,33 +259,44 @@
 
         .dim-box {
             background: white;
-            padding: 6px;
+            padding: 8px 6px;
             border-radius: 6px;
-            font-size: 11px;
-            font-weight: 600;
-            border: 1px solid #e2e8f0;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid var(--border-color);
         }
-        .dim-box span { display: block; color: var(--text-muted); font-size: 9px; margin-bottom: 2px;}
+        .dim-box span { display: block; color: var(--text-muted); font-size: 10px; margin-bottom: 4px; font-weight: 500;}
 
         .setting-row {
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 10px;
+            flex-direction: column;
+            margin-top: 12px;
             font-size: 12px;
         }
-        .setting-row label { 
+        .setting-row.inline {
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .setting-row label, .setting-row .slider-label { 
             font-weight: 500; 
             cursor: pointer; 
             display: flex; 
             align-items: center; 
             gap: 6px;
             color: var(--text-main);
+            margin-bottom: 6px;
         }
-        .setting-row span { font-weight: 500; color: var(--text-main); }
-        .setting-row input[type="range"] { width: 100px; margin: 0; cursor: pointer; }
-        .setting-row input[type="checkbox"] { margin: 0; cursor: pointer; width: 14px; height: 14px; accent-color: var(--primary);}
-        .setting-row input[type="color"] { border: none; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; padding: 0; background: none;}
+        .setting-row.inline label { margin-bottom: 0; }
+        
+        .setting-row input[type="range"] { 
+            width: 100%; 
+            margin: 0; 
+            cursor: pointer; 
+            accent-color: var(--text-main);
+        }
+        .setting-row input[type="checkbox"] { margin: 0; cursor: pointer; width: 16px; height: 16px; accent-color: var(--primary);}
+        .setting-row input[type="color"] { border: none; width: 28px; height: 28px; border-radius: 4px; cursor: pointer; padding: 0; background: none;}
 
         .btn-group {
             display: grid;
@@ -291,7 +307,7 @@
 
         button { 
             width: 100%; 
-            padding: 10px; 
+            padding: 12px; 
             border-radius: 8px; 
             border: none; 
             cursor: pointer; 
@@ -307,23 +323,23 @@
         .btn-secondary { 
             background-color: white; 
             color: var(--text-main); 
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--border-color);
             box-shadow: 0 1px 2px rgba(0,0,0,0.05);
         }
-        .btn-secondary:hover { background-color: #f8fafc; }
+        .btn-secondary:hover { background-color: #f8fafc; border-color: #cbd5e1; }
         .btn-secondary.active { 
-            background-color: #f0fdf4; 
-            color: #166534;
-            border-color: #bbf7d0;
+            background-color: #fef3c7; 
+            color: #92400e;
+            border-color: #fde68a;
         }
 
         .btn-primary { 
             background-color: var(--primary); 
             color: white; 
-            box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2);
+            box-shadow: 0 4px 6px rgba(159, 18, 57, 0.2);
             margin-bottom: 10px;
         }
-        .btn-primary:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+        .btn-primary:hover { background-color: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 8px rgba(159, 18, 57, 0.3);}
         .btn-primary.active { 
             background-color: var(--danger); 
             box-shadow: 0 4px 6px rgba(220, 38, 38, 0.2);
@@ -333,8 +349,9 @@
             background-color: transparent; 
             color: var(--text-muted); 
             margin-bottom: 0;
+            border: 1px solid transparent;
         }
-        #clearBtn:hover { color: var(--text-main); background-color: rgba(0,0,0,0.05); }
+        #clearBtn:hover { color: var(--text-main); background-color: rgba(0,0,0,0.05); border-color: var(--border-color); }
 
         #helpText { 
             font-size: 11px; 
@@ -344,7 +361,7 @@
             background: rgba(241, 245, 249, 0.7); 
             padding: 10px; 
             border-radius: 8px; 
-            border: 1px solid rgba(226, 232, 240, 0.8);
+            border: 1px solid var(--border-color);
         }
 
         .measurement-label { 
@@ -413,22 +430,23 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0,0,0,0.8);
+            background: rgba(15, 23, 42, 0.9);
             color: white;
             padding: 15px 30px;
             border-radius: 30px;
             font-weight: 600;
             z-index: 200;
             pointer-events: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
         }
 
         #viewCube {
             position: absolute;
             bottom: 24px;
             right: 24px;
-            width: 120px;
-            height: 120px;
-            z-index: 100;
+            width: 100px;
+            height: 100px;
+            z-index: 90;
             pointer-events: none;
         }
         #viewCube canvas {
@@ -446,19 +464,18 @@
             #ui {
                 top: 64px;
                 left: 12px;
-                width: calc(100% - 72px); 
+                width: calc(100% - 24px); 
                 padding: 15px;
                 max-height: calc(100vh - 80px); 
             }
             #ui.hidden {
                 transform: translateX(calc(-100% - 24px));
             }
-            h3 { font-size: 16px; margin-bottom: 15px; }
             #viewCube {
-                bottom: 120px;
+                bottom: 100px;
                 right: 12px;
-                width: 80px;
-                height: 80px;
+                width: 70px;
+                height: 70px;
             }
         }
     </style>
@@ -473,85 +490,86 @@
     </button>
 
     <div id="ui">
-        <h3>Przeglądarka 3D</h3>
+        <div class="brand-header">
+            <h1 class="brand-title">QGESTO</h1>
+            <a href="https://qgesto.com" target="_blank" class="brand-link">qgesto.com</a>
+            <div class="brand-subtitle">CAD Viewer Pro</div>
+        </div>
         
         <div class="file-upload-wrapper">
-            <!-- iOS FIX #1: Input jest POZA labelką i ukryty przez position:fixed poza ekranem -->
-            <!-- iOS FIX #2: accept="*/*" - pokazuje WSZYSTKIE pliki w aplikacji Pliki na iOS -->
-            <!-- iOS FIX #3: capture="" wyłączone (nie wymuszamy aparatu) -->
-            <input type="file" id="fileInput" accept="*/*">
-            
-            <!-- iOS FIX #4: Zwykły przycisk wywołujący .click() na inpucie -->
+            <input type="file" id="fileInput" accept=".stl,.glb,.gltf">
             <button type="button" id="fileUploadBtn" class="btn-secondary">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                Wczytaj plik .stl lub .glb
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                Wczytaj plik (STL, GLB)
             </button>
-            <span id="fileLabel">Obsługiwane formaty: STL, GLB, GLTF</span>
+            <span id="fileLabel">Brak wczytanego pliku</span>
         </div>
 
         <div class="saved-models-section" id="savedModelsSection">
-            <h4>Zapisane pliki</h4>
+            <h3>Zapisane pliki</h3>
             <div id="savedModelsList"></div>
         </div>
 
-        <div class="info-section" id="visualSettings">
-            <h4>Oświetlenie i Wygląd</h4>
-            
-            <div class="setting-row" style="margin-top: 0;">
-                <label for="colorPicker">Kolor materiału:</label>
-                <input type="color" id="colorPicker" value="#cccccc">
-            </div>
-            
-            <div class="setting-row">
-                <label><input type="checkbox" id="shadowToggle" checked> Pokaż cienie</label>
-            </div>
-            
-            <div class="setting-row">
-                <label><input type="checkbox" id="flatShadingToggle"> Twarde krawędzie</label>
-            </div>
-            
-            <div class="setting-row">
-                <label><input type="checkbox" id="unlitToggle"> Brak światła (Płaski)</label>
-            </div>
-            
-            <div class="setting-row">
-                <span>Siła głównego:</span>
-                <input type="range" id="dirLightSlider" min="0" max="3" step="0.1" value="0.8">
-            </div>
-            
-            <div class="setting-row">
-                <span>Rozproszenie:</span>
-                <input type="range" id="hemiLightSlider" min="0" max="3" step="0.1" value="0.6">
-            </div>
-            
-            <div class="setting-row">
-                <span title="Efekt Wschód - Zachód słońca">Słońce (Czas):</span>
-                <input type="range" id="lightAngleSlider" min="0" max="180" step="1" value="90">
-            </div>
-        </div>
-
         <div class="info-section" id="modelInfo">
-            <h4>Gabaryty modelu</h4>
+            <h3>Gabaryty modelu</h3>
             <div class="dimensions-grid">
                 <div class="dim-box"><span>Szer. (X)</span><div id="dimX">-</div></div>
                 <div class="dim-box"><span>Wys. (Y)</span><div id="dimY">-</div></div>
                 <div class="dim-box"><span>Głęb. (Z)</span><div id="dimZ">-</div></div>
             </div>
         </div>
+
+        <div class="info-section" id="visualSettings">
+            <h3>Wygląd i Oświetlenie</h3>
+            
+            <div class="setting-row inline" style="margin-top: 0;">
+                <label for="colorPicker">Kolor materiału:</label>
+                <input type="color" id="colorPicker" value="#cccccc">
+            </div>
+            
+            <div class="setting-row inline">
+                <label><input type="checkbox" id="shadowToggle" checked> Pokaż cienie</label>
+            </div>
+            
+            <div class="setting-row inline">
+                <label><input type="checkbox" id="flatShadingToggle"> Twarde krawędzie</label>
+            </div>
+            
+            <div class="setting-row inline">
+                <label><input type="checkbox" id="unlitToggle"> Tryb płaski (Brak światła)</label>
+            </div>
+            
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0 5px 0;">
+
+            <div class="setting-row">
+                <div class="slider-label">Kąt poziomy światła:</div>
+                <input type="range" id="lightAzimuthSlider" min="0" max="360" step="1" value="45">
+            </div>
+            
+            <div class="setting-row">
+                <div class="slider-label">Wysokość światła:</div>
+                <input type="range" id="lightElevationSlider" min="10" max="90" step="1" value="45">
+            </div>
+
+            <div class="setting-row">
+                <div class="slider-label">Natężenie główne:</div>
+                <input type="range" id="dirLightSlider" min="0" max="3" step="0.1" value="1.0">
+            </div>
+        </div>
         
         <button id="measureBtn" class="btn-primary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M2 12l4-4M2 12l4 4M22 12l-4-4M22 12l-4 4"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M2 12l4-4M2 12l4 4M22 12l-4-4M22 12l-4 4"/></svg>
             Tryb Mierzenia: WYŁ
         </button>
 
         <div class="btn-group">
             <button id="autoRotateBtn" class="btn-secondary">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.13 15.57a10 10 0 1 0 4.43-12.15L2 6"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.13 15.57a10 10 0 1 0 4.43-12.15L2 6"/></svg>
                 Obrót
             </button>
             <button id="resetCamBtn" class="btn-secondary">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                Resetuj kamerę
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Kamera
             </button>
         </div>
 
@@ -598,22 +616,18 @@
 
         const isTouchDevice = () => window.matchMedia("(pointer: coarse)").matches;
 
-        // =============================================
-        // iOS FIX #5: Przycisk wywołuje .click() na inpucie
-        // Musi być w bloku module, po załadowaniu DOM
-        // =============================================
         const fileUploadBtn = document.getElementById('fileUploadBtn');
         const fileInput = document.getElementById('fileInput');
         
         fileUploadBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            fileInput.value = ''; // Reset - pozwala wybrać ten sam plik ponownie
+            fileInput.value = ''; 
             fileInput.click();
         });
 
         // --- INDEXED DB ---
-        const dbName = 'CADViewerDB';
+        const dbName = 'QgestoCADViewerDB';
         const storeName = 'models';
         let db;
 
@@ -667,7 +681,13 @@
         const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 1000000);
         camera.position.set(200, 200, 200);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarithmicDepthBuffer: true });
+        // Optymalizacja pod urządzenia mobilne (powerPreference)
+        const renderer = new THREE.WebGLRenderer({ 
+            antialias: true, 
+            alpha: true, 
+            logarithmicDepthBuffer: true,
+            powerPreference: "high-performance"
+        });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); 
         renderer.shadowMap.enabled = true;
@@ -690,7 +710,7 @@
         cubeCamera.position.z = 5;
 
         const cubeRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        cubeRenderer.setSize(120, 120);
+        cubeRenderer.setSize(100, 100);
         viewCubeDiv.appendChild(cubeRenderer.domElement);
 
         const cubeAmbientLight = new THREE.AmbientLight(0xffffff, 0.8);
@@ -709,7 +729,7 @@
             ctx.strokeStyle = '#94a3b8';
             ctx.lineWidth = 8;
             ctx.strokeRect(0, 0, 128, 128);
-            ctx.fillStyle = '#334155';
+            ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 24px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -734,11 +754,11 @@
         cubeScene.add(smallAxes);
 
         // --- OŚWIETLENIE ---
-        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.4);
         hemiLight.position.set(0, 200, 0);
         scene.add(hemiLight);
 
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
         dirLight.position.set(100, 200, 50);
         dirLight.castShadow = true;
         dirLight.shadow.mapSize.width = 2048;
@@ -753,14 +773,14 @@
             if(gridHelper) scene.remove(gridHelper);
             planeMesh = new THREE.Mesh(
                 new THREE.PlaneGeometry(size * 10, size * 10), 
-                new THREE.ShadowMaterial({ opacity: 0.35 }) 
+                new THREE.ShadowMaterial({ opacity: 0.25 }) 
             );
             planeMesh.rotation.x = -Math.PI / 2;
             planeMesh.position.y = yOffset;
             planeMesh.receiveShadow = document.getElementById('shadowToggle').checked;
             scene.add(planeMesh);
             gridHelper = new THREE.GridHelper(size * 4, 40, 0x94a3b8, 0xcbd5e1);
-            gridHelper.material.opacity = 0.4;
+            gridHelper.material.opacity = 0.3;
             gridHelper.material.transparent = true;
             gridHelper.position.y = yOffset;
             scene.add(gridHelper);
@@ -772,7 +792,7 @@
         let initialCameraPos = new THREE.Vector3(); 
 
         const cadMaterial = new THREE.MeshStandardMaterial({ 
-            color: 0xcccccc, roughness: 0.4, metalness: 0.3, 
+            color: 0xcccccc, roughness: 0.3, metalness: 0.1, 
             polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2,
             side: THREE.DoubleSide, flatShading: false
         });
@@ -790,7 +810,7 @@
 
         const snapMarker = new THREE.Mesh(
             new THREE.SphereGeometry(1, 16, 16), 
-            new THREE.MeshBasicMaterial({color: 0x2563eb, transparent: true, opacity: 0.8, depthTest: false})
+            new THREE.MeshBasicMaterial({color: 0x9f1239, transparent: true, opacity: 0.9, depthTest: false})
         );
         snapMarker.renderOrder = 999;
         scene.add(snapMarker); 
@@ -804,47 +824,40 @@
             basicMaterial.color.set(e.target.value);
         });
 
-        let baseDirLightIntensity = 0.8;
-        document.getElementById('dirLightSlider').addEventListener('input', (e) => {
+        // Obsługa sterowania oświetleniem (Fizyczne położenie światła)
+        let baseDirLightIntensity = 1.0;
+        let lightAzimuth = 45; // Kąt w płaszczyźnie poziomej (0-360)
+        let lightElevation = 45; // Kąt od ziemi do zenitu (10-90)
+
+        const dirLightSlider = document.getElementById('dirLightSlider');
+        const azimuthSlider = document.getElementById('lightAzimuthSlider');
+        const elevationSlider = document.getElementById('lightElevationSlider');
+
+        dirLightSlider.addEventListener('input', (e) => {
             baseDirLightIntensity = parseFloat(e.target.value);
-            updateLightPosition(); 
-        });
-        document.getElementById('hemiLightSlider').addEventListener('input', (e) => {
-            hemiLight.intensity = parseFloat(e.target.value);
+            dirLight.intensity = baseDirLightIntensity;
         });
 
-        let currentLightAngle = 90;
-        document.getElementById('lightAngleSlider').addEventListener('input', (e) => {
-            currentLightAngle = parseFloat(e.target.value);
+        azimuthSlider.addEventListener('input', (e) => {
+            lightAzimuth = parseFloat(e.target.value);
             updateLightPosition();
         });
 
-        const colorSunrise = new THREE.Color(0xff7a00); 
-        const colorNoon = new THREE.Color(0xffffff);    
-        const colorSunset = new THREE.Color(0xff4500);  
-        const hemiDay = new THREE.Color(0xffffff);
-        const hemiDusk = new THREE.Color(0x4a6eb8);     
+        elevationSlider.addEventListener('input', (e) => {
+            lightElevation = parseFloat(e.target.value);
+            updateLightPosition();
+        });
 
         function updateLightPosition() {
             if(!globalModelSize) return;
-            const angleRad = currentLightAngle * Math.PI / 180;
             const radius = globalModelSize * 1.5;
-            dirLight.position.set(
-                -Math.cos(angleRad) * radius, 
-                Math.sin(angleRad) * radius + (globalModelSize * 0.1), 
-                Math.sin(angleRad) * radius * 0.8 
-            );
-            if (currentLightAngle <= 90) {
-                const t = currentLightAngle / 90;
-                dirLight.color.copy(colorSunrise).lerp(colorNoon, t);
-                dirLight.intensity = baseDirLightIntensity * (0.3 + t * 0.7);
-            } else {
-                const t = (currentLightAngle - 90) / 90;
-                dirLight.color.copy(colorNoon).lerp(colorSunset, t);
-                dirLight.intensity = baseDirLightIntensity * (1 - t * 0.7);
-            }
-            const hemiT = Math.abs(currentLightAngle - 90) / 90; 
-            hemiLight.color.copy(hemiDay).lerp(hemiDusk, hemiT);
+            
+            // Konwersja kątów na radiany
+            const phi = THREE.MathUtils.degToRad(90 - lightElevation); // 0 to zenit w Three.js
+            const theta = THREE.MathUtils.degToRad(lightAzimuth);
+
+            // Położenie sferyczne -> Kartezjańskie
+            dirLight.position.setFromSphericalCoords(radius, phi, theta);
         }
 
         document.getElementById('shadowToggle').addEventListener('change', (e) => {
@@ -899,7 +912,7 @@
             isMeasuring = !isMeasuring;
             this.classList.toggle('active', isMeasuring);
             
-            const icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M2 12l4-4M2 12l4 4M22 12l-4-4M22 12l-4 4"/></svg>';
+            const icon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M2 12l4-4M2 12l4 4M22 12l-4-4M22 12l-4 4"/></svg>';
             this.innerHTML = isMeasuring ? icon + " Tryb Mierzenia: AKTYWNY" : icon + " Tryb Mierzenia: WYŁ";
             
             const isMobile = isTouchDevice();
@@ -940,12 +953,36 @@
             measurePoints = [];
         };
 
-        // --- ŁADOWANIE PLIKÓW ---
+        // --- ŁADOWANIE PLIKÓW I ZARZĄDZANIE PAMIĘCIĄ ---
         const fileLabel = document.getElementById('fileLabel');
         const loaderUi = document.getElementById('loader');
         const modelInfo = document.getElementById('modelInfo');
         const savedModelsSection = document.getElementById('savedModelsSection');
         const savedModelsList = document.getElementById('savedModelsList');
+
+        // FUNKCJA KRYTYCZNA DLA MOBILE: Zapobiega wyciekom pamięci WebGL
+        function disposeCurrentModel() {
+            document.getElementById('clearBtn').click(); // Czyści linie pomiarowe
+            
+            if (currentModel && currentModel.children.length > 0) {
+                currentModel.traverse((child) => {
+                    if (child.isMesh || child.isLine) {
+                        if (child.geometry) {
+                            child.geometry.dispose();
+                        }
+                        if (child.material) {
+                            if (Array.isArray(child.material)) {
+                                child.material.forEach(material => material.dispose());
+                            } else {
+                                child.material.dispose();
+                            }
+                        }
+                    }
+                });
+                currentModel.clear();
+            }
+            renderer.renderLists.dispose();
+        }
 
         async function updateSavedModelsUI() {
             if (!db) return;
@@ -986,8 +1023,7 @@
         initDB().then(() => { updateSavedModelsUI(); }).catch(err => console.error("Błąd bazy danych:", err));
 
         function loadModel(arrayBuffer, filename) {
-            currentModel.clear();
-            document.getElementById('clearBtn').click();
+            disposeCurrentModel(); // Usunięcie starego z pamięci przed wgraniem nowego
             
             const isGLB = filename.toLowerCase().endsWith('.glb') || filename.toLowerCase().endsWith('.gltf');
 
@@ -1058,10 +1094,6 @@
             }
         }
 
-        // =============================================
-        // iOS FIX #6: Walidacja tylko po rozszerzeniu (nie MIME)
-        // + reset value umożliwia ponowny wybór tego samego pliku
-        // =============================================
         fileInput.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (!file) return;
@@ -1078,7 +1110,7 @@
             let shortName = file.name;
             if(shortName.length > 25) shortName = shortName.substring(0, 22) + '...';
             fileLabel.textContent = `📁 ${shortName}`;
-            fileUploadBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg> Zmień plik`;
+            fileUploadBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg> Zmień plik`;
             
             loaderUi.style.display = 'block';
             
@@ -1100,7 +1132,6 @@
                 loaderUi.style.display = 'none';
             };
             
-            // iOS FIX #7: readAsArrayBuffer jest poprawnym formatem dla iOS
             reader.readAsArrayBuffer(file);
         });
 
