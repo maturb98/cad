@@ -23,10 +23,9 @@
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             user-select: none; 
             color: var(--text-main);
-            touch-action: none; /* Zapobiega przypadkowemu odświeżaniu na telefonach */
+            touch-action: none;
         }
 
-        /* Przycisk pokazywania/ukrywania menu */
         #menuToggleBtn {
             position: absolute;
             top: 24px;
@@ -55,7 +54,6 @@
             transform: translateY(-1px);
         }
 
-        /* Nowoczesny panel z efektem szkła */
         #ui { 
             position: absolute; 
             top: 80px; 
@@ -75,7 +73,6 @@
             transform-origin: top left;
         }
 
-        /* Scrollbar dla panelu */
         #ui::-webkit-scrollbar { width: 6px; }
         #ui::-webkit-scrollbar-track { background: transparent; }
         #ui::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
@@ -106,43 +103,62 @@
             border-radius: 3px;
         }
 
-        /* Stylizacja input file */
+        /* =============================================
+           iOS FIX: Nowa metoda uploadu pliku
+           - Ukryty input NIE jest w labelce
+           - Przycisk wywołuje .click() na inpucie
+           - accept="*/*" pokazuje WSZYSTKIE pliki na iOS
+        ============================================= */
         .file-upload-wrapper {
             position: relative;
             margin-bottom: 20px;
         }
 
-        .file-upload-label {
-            display: block;
+        /* Rzeczywisty input ukryty za pomocą visibility+size zamiast opacity w labelce */
+        #fileInput {
+            position: fixed;
+            top: -9999px;
+            left: -9999px;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+
+        /* Widoczny przycisk wyzwalający input */
+        #fileUploadBtn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
             padding: 12px;
             background: white;
             border: 2px dashed #cbd5e1;
             border-radius: 8px;
-            text-align: center;
             color: var(--text-muted);
             font-size: 13px;
             font-weight: 500;
             cursor: pointer;
             transition: all 0.2s ease;
+            box-sizing: border-box;
+            text-align: center;
         }
 
-        .file-upload-label:hover {
+        #fileUploadBtn:hover, #fileUploadBtn:active {
             border-color: var(--primary);
             color: var(--primary);
             background: #eff6ff;
         }
 
-        input[type="file"] { 
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            opacity: 0;
-            cursor: pointer;
+        #fileLabel {
+            display: block;
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 5px;
+            word-break: break-all;
         }
 
-        /* Zapisane modele w pamięci */
         .saved-models-section {
             background: rgba(255,255,255,0.6);
             border: 1px solid rgba(226, 232, 240, 0.8);
@@ -211,7 +227,6 @@
             color: var(--danger);
         }
 
-        /* Nowe sekcje UI (Wymiary, Kolor, Oświetlenie) */
         .info-section {
             background: rgba(255,255,255,0.6);
             border: 1px solid rgba(226, 232, 240, 0.8);
@@ -220,7 +235,7 @@
             margin-bottom: 15px;
         }
 
-        #modelInfo { display: none; } /* Pokazywane dopiero po załadowaniu */
+        #modelInfo { display: none; }
 
         .info-section h4 {
             margin: 0 0 8px 0;
@@ -247,7 +262,6 @@
         }
         .dim-box span { display: block; color: var(--text-muted); font-size: 9px; margin-bottom: 2px;}
 
-        /* Kontrolki wizualne */
         .setting-row {
             display: flex;
             align-items: center;
@@ -268,7 +282,6 @@
         .setting-row input[type="checkbox"] { margin: 0; cursor: pointer; width: 14px; height: 14px; accent-color: var(--primary);}
         .setting-row input[type="color"] { border: none; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; padding: 0; background: none;}
 
-        /* Przyciski */
         .btn-group {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -323,7 +336,6 @@
         }
         #clearBtn:hover { color: var(--text-main); background-color: rgba(0,0,0,0.05); }
 
-        /* Instrukcje */
         #helpText { 
             font-size: 11px; 
             color: var(--text-muted); 
@@ -335,7 +347,6 @@
             border: 1px solid rgba(226, 232, 240, 0.8);
         }
 
-        /* Etykiety wymiarów na modelu */
         .measurement-label { 
             position: absolute; 
             background: rgba(255, 255, 255, 0.98); 
@@ -354,7 +365,6 @@
         .measurement-label span.main { font-weight: 700; color: var(--primary); font-size: 14px; display: block; margin-bottom: 4px;}
         .measurement-label span.axis { color: var(--text-muted); font-size: 11px;}
         
-        /* Wskaźnik celu dla urządzeń mobilnych */
         #crosshair {
             position: absolute;
             top: 50%;
@@ -376,7 +386,6 @@
         #crosshair::before { top: 11px; left: 0; width: 24px; height: 2px; }
         #crosshair::after { top: 0; left: 11px; width: 2px; height: 24px; }
 
-        /* Interfejs mierzenia na mobile */
         #mobileMeasureUI {
             position: absolute;
             bottom: 30px;
@@ -398,7 +407,6 @@
             border-radius: 30px;
         }
 
-        /* Wskaźnik ładowania */
         #loader {
             display: none;
             position: absolute;
@@ -414,7 +422,6 @@
             pointer-events: none;
         }
 
-        /* Kostka ViewCube z prawym dolnym rogu */
         #viewCube {
             position: absolute;
             bottom: 24px;
@@ -429,7 +436,6 @@
             height: 100% !important;
         }
 
-        /* Poprawki dla urządzeń mobilnych */
         @media (max-width: 600px) {
             #menuToggleBtn {
                 top: 12px;
@@ -449,7 +455,7 @@
             }
             h3 { font-size: 16px; margin-bottom: 15px; }
             #viewCube {
-                bottom: 120px; /* Wyżej by nie zasłaniać przycisków mobilnych */
+                bottom: 120px;
                 right: 12px;
                 width: 80px;
                 height: 80px;
@@ -458,7 +464,6 @@
     </style>
 </head>
 <body>
-    <!-- Przycisk menu (Hamburger) -->
     <button id="menuToggleBtn" title="Pokaż/Ukryj Menu">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -471,12 +476,19 @@
         <h3>Przeglądarka 3D</h3>
         
         <div class="file-upload-wrapper">
-            <span class="file-upload-label" id="fileLabel">Kliknij, aby wczytać plik .stl lub .glb</span>
-            <!-- Zmieniony atrybut accept wymuszający na iOS i iCloud odblokowanie plików -->
-            <input type="file" id="fileInput" accept=".stl,.glb,.gltf,model/stl,model/gltf-binary,model/gltf+json,application/octet-stream,text/plain,*/*">
+            <!-- iOS FIX #1: Input jest POZA labelką i ukryty przez position:fixed poza ekranem -->
+            <!-- iOS FIX #2: accept="*/*" - pokazuje WSZYSTKIE pliki w aplikacji Pliki na iOS -->
+            <!-- iOS FIX #3: capture="" wyłączone (nie wymuszamy aparatu) -->
+            <input type="file" id="fileInput" accept="*/*">
+            
+            <!-- iOS FIX #4: Zwykły przycisk wywołujący .click() na inpucie -->
+            <button type="button" id="fileUploadBtn" class="btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                Wczytaj plik .stl lub .glb
+            </button>
+            <span id="fileLabel">Obsługiwane formaty: STL, GLB, GLTF</span>
         </div>
 
-        <!-- Zapisane modele w pamięci -->
         <div class="saved-models-section" id="savedModelsSection">
             <h4>Zapisane pliki</h4>
             <div id="savedModelsList"></div>
@@ -559,7 +571,6 @@
     <div id="labels-container"></div>
     <div id="viewCube"></div>
 
-    <!-- UI Specjalne dla urządzeń mobilnych -->
     <div id="crosshair"></div>
     <div id="mobileMeasureUI">
         <button id="addPointBtn" class="btn-primary" style="margin:0;">
@@ -585,10 +596,23 @@
         import { STLLoader } from 'three/addons/loaders/STLLoader.js';
         import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-        // Wykrywanie urządzeń dotykowych
         const isTouchDevice = () => window.matchMedia("(pointer: coarse)").matches;
 
-        // --- INDEXED DB (Zapisywanie w pamięci przeglądarki) ---
+        // =============================================
+        // iOS FIX #5: Przycisk wywołuje .click() na inpucie
+        // Musi być w bloku module, po załadowaniu DOM
+        // =============================================
+        const fileUploadBtn = document.getElementById('fileUploadBtn');
+        const fileInput = document.getElementById('fileInput');
+        
+        fileUploadBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            fileInput.value = ''; // Reset - pozwala wybrać ten sam plik ponownie
+            fileInput.click();
+        });
+
+        // --- INDEXED DB ---
         const dbName = 'CADViewerDB';
         const storeName = 'models';
         let db;
@@ -638,13 +662,11 @@
             });
         }
 
-        // --- SCENA GŁÓWNA I KAMERA ---
+        // --- SCENA ---
         const scene = new THREE.Scene();
-
         const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 1000000);
         camera.position.set(200, 200, 200);
 
-        // logarithmicDepthBuffer: true ZAPOBIEGA MIGOTANIU POWIERZCHNI NA DUŻYCH SKALACH
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarithmicDepthBuffer: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); 
@@ -653,7 +675,6 @@
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.0;
         document.body.appendChild(renderer.domElement);
-        
         renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 
         const controls = new OrbitControls(camera, renderer.domElement);
@@ -662,7 +683,7 @@
         controls.autoRotateSpeed = 1.5;
         controls.minDistance = 1;
 
-        // --- VIEW CUBE (Kostka Nawigacyjna) ---
+        // --- VIEW CUBE ---
         const viewCubeDiv = document.getElementById('viewCube');
         const cubeScene = new THREE.Scene();
         const cubeCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
@@ -683,41 +704,36 @@
             canvas.width = 128;
             canvas.height = 128;
             const ctx = canvas.getContext('2d');
-            
             ctx.fillStyle = '#f8fafc';
             ctx.fillRect(0, 0, 128, 128);
-            
             ctx.strokeStyle = '#94a3b8';
             ctx.lineWidth = 8;
             ctx.strokeRect(0, 0, 128, 128);
-            
             ctx.fillStyle = '#334155';
             ctx.font = 'bold 24px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(text, 64, 64);
-            
             const texture = new THREE.CanvasTexture(canvas);
             texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
             return texture;
         }
 
         const cubeMaterials = [
-            new THREE.MeshStandardMaterial({ map: createCubeTexture('PRAWA') }), 
-            new THREE.MeshStandardMaterial({ map: createCubeTexture('LEWA') }),  
-            new THREE.MeshStandardMaterial({ map: createCubeTexture('GÓRA') }),  
-            new THREE.MeshStandardMaterial({ map: createCubeTexture('DÓŁ') }),   
-            new THREE.MeshStandardMaterial({ map: createCubeTexture('PRZÓD') }), 
-            new THREE.MeshStandardMaterial({ map: createCubeTexture('TYŁ') })    
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('PRAWA') }),
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('LEWA') }),
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('GÓRA') }),
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('DÓŁ') }),
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('PRZÓD') }),
+            new THREE.MeshStandardMaterial({ map: createCubeTexture('TYŁ') })
         ];
 
         const viewCubeMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), cubeMaterials);
         cubeScene.add(viewCubeMesh);
-
         const smallAxes = new THREE.AxesHelper(1.5);
         cubeScene.add(smallAxes);
 
-        // --- OŚWIETLENIE SCENY GŁÓWNEJ ---
+        // --- OŚWIETLENIE ---
         const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
         hemiLight.position.set(0, 200, 0);
         scene.add(hemiLight);
@@ -730,13 +746,11 @@
         dirLight.shadow.bias = -0.0005;
         scene.add(dirLight);
 
-        // --- ŚRODOWISKO ---
         let planeMesh, gridHelper;
         
         function createEnvironment(size, yOffset) {
             if(planeMesh) scene.remove(planeMesh);
             if(gridHelper) scene.remove(gridHelper);
-
             planeMesh = new THREE.Mesh(
                 new THREE.PlaneGeometry(size * 10, size * 10), 
                 new THREE.ShadowMaterial({ opacity: 0.35 }) 
@@ -745,7 +759,6 @@
             planeMesh.position.y = yOffset;
             planeMesh.receiveShadow = document.getElementById('shadowToggle').checked;
             scene.add(planeMesh);
-
             gridHelper = new THREE.GridHelper(size * 4, 40, 0x94a3b8, 0xcbd5e1);
             gridHelper.material.opacity = 0.4;
             gridHelper.material.transparent = true;
@@ -753,29 +766,18 @@
             scene.add(gridHelper);
         }
 
-        // --- ZMIENNE GLOBALNE ---
         let currentModel = new THREE.Group();
         scene.add(currentModel);
         let globalModelSize = 100;
         let initialCameraPos = new THREE.Vector3(); 
 
         const cadMaterial = new THREE.MeshStandardMaterial({ 
-            color: 0xcccccc, 
-            roughness: 0.4, 
-            metalness: 0.3, 
-            polygonOffset: true, 
-            polygonOffsetFactor: 2, 
-            polygonOffsetUnits: 2,
-            side: THREE.DoubleSide,
-            flatShading: false
+            color: 0xcccccc, roughness: 0.4, metalness: 0.3, 
+            polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2,
+            side: THREE.DoubleSide, flatShading: false
         });
+        const basicMaterial = new THREE.MeshBasicMaterial({ color: 0xcccccc, side: THREE.DoubleSide });
 
-        const basicMaterial = new THREE.MeshBasicMaterial({ 
-            color: 0xcccccc, 
-            side: THREE.DoubleSide 
-        });
-
-        // --- POMIARY RĘCZNE ---
         let isMeasuring = false;
         let measurePoints = [];
         const measurementsGroup = new THREE.Group();
@@ -795,7 +797,7 @@
         snapMarker.visible = false;
         let currentSnappedPoint = new THREE.Vector3();
 
-        // --- OBSŁUGA INTERFEJSU WIZUALNEGO ---
+        // --- UI SETTINGS ---
         const colorPicker = document.getElementById('colorPicker');
         colorPicker.addEventListener('input', (e) => {
             cadMaterial.color.set(e.target.value);
@@ -807,7 +809,6 @@
             baseDirLightIntensity = parseFloat(e.target.value);
             updateLightPosition(); 
         });
-        
         document.getElementById('hemiLightSlider').addEventListener('input', (e) => {
             hemiLight.intensity = parseFloat(e.target.value);
         });
@@ -826,16 +827,13 @@
 
         function updateLightPosition() {
             if(!globalModelSize) return;
-
             const angleRad = currentLightAngle * Math.PI / 180;
             const radius = globalModelSize * 1.5;
-            
             dirLight.position.set(
                 -Math.cos(angleRad) * radius, 
                 Math.sin(angleRad) * radius + (globalModelSize * 0.1), 
                 Math.sin(angleRad) * radius * 0.8 
             );
-
             if (currentLightAngle <= 90) {
                 const t = currentLightAngle / 90;
                 dirLight.color.copy(colorSunrise).lerp(colorNoon, t);
@@ -845,7 +843,6 @@
                 dirLight.color.copy(colorNoon).lerp(colorSunset, t);
                 dirLight.intensity = baseDirLightIntensity * (1 - t * 0.7);
             }
-            
             const hemiT = Math.abs(currentLightAngle - 90) / 90; 
             hemiLight.color.copy(hemiDay).lerp(hemiDusk, hemiT);
         }
@@ -853,11 +850,7 @@
         document.getElementById('shadowToggle').addEventListener('change', (e) => {
             const enabled = e.target.checked;
             dirLight.castShadow = enabled;
-            if(planeMesh) {
-                planeMesh.receiveShadow = enabled;
-                planeMesh.material.needsUpdate = true;
-            }
-            
+            if(planeMesh) { planeMesh.receiveShadow = enabled; planeMesh.material.needsUpdate = true; }
             currentModel.traverse((child) => {
                 if (child.isMesh) {
                     child.castShadow = enabled;
@@ -881,13 +874,10 @@
             });
         });
 
-        // --- OBSŁUGA MENU I PRZYCISKÓW ---
+        // --- MENU ---
         const menuToggleBtn = document.getElementById('menuToggleBtn');
         const uiPanel = document.getElementById('ui');
-
-        menuToggleBtn.addEventListener('click', () => {
-            uiPanel.classList.toggle('hidden');
-        });
+        menuToggleBtn.addEventListener('click', () => { uiPanel.classList.toggle('hidden'); });
 
         const autoRotateBtn = document.getElementById('autoRotateBtn');
         autoRotateBtn.onclick = function() {
@@ -916,14 +906,12 @@
 
             if(isMeasuring) {
                 if (isMobile) {
-                    // Tryb dotykowy: Pozwala obracać, żeby wycelować celownikiem
                     controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }; 
                     document.getElementById('crosshair').style.display = 'block';
                     document.getElementById('mobileMeasureUI').style.display = 'flex';
                     document.getElementById('helpText').innerHTML = "<b>Mierzenie (Mobile):</b><br>Wyceluj krzyżykiem w krawędź i kliknij 'Dodaj punkt'.";
-                    if (!uiPanel.classList.contains('hidden')) uiPanel.classList.add('hidden'); // Ukrywamy menu by nie przeszkadzało
+                    if (!uiPanel.classList.contains('hidden')) uiPanel.classList.add('hidden');
                 } else {
-                    // Tryb na myszkę
                     controls.mouseButtons = { LEFT: null, RIGHT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN };
                     controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN }; 
                     document.getElementById('helpText').innerHTML = "<b>Tryb Mierzenia Aktywny</b><br>Kursor przyciąga się do krawędzi.<br>Kliknij <b>Lewym Przyciskiem</b> aby postawić punkt.";
@@ -942,7 +930,7 @@
 
         document.getElementById('cancelMeasureBtn').addEventListener('click', () => {
             if(isMeasuring) measureBtn.click();
-            if (uiPanel.classList.contains('hidden')) uiPanel.classList.remove('hidden'); // Pokazujemy znów menu
+            if (uiPanel.classList.contains('hidden')) uiPanel.classList.remove('hidden');
         });
 
         document.getElementById('clearBtn').onclick = function() {
@@ -952,8 +940,7 @@
             measurePoints = [];
         };
 
-        // --- ŁADOWANIE PLIKÓW I PAMIĘĆ ---
-        const fileInput = document.getElementById('fileInput');
+        // --- ŁADOWANIE PLIKÓW ---
         const fileLabel = document.getElementById('fileLabel');
         const loaderUi = document.getElementById('loader');
         const modelInfo = document.getElementById('modelInfo');
@@ -963,15 +950,12 @@
         async function updateSavedModelsUI() {
             if (!db) return;
             const models = await getAllModelsFromDB();
-            
             savedModelsList.innerHTML = '';
-            
             if (models.length > 0) {
                 savedModelsSection.style.display = 'block';
                 models.sort((a,b) => b.timestamp - a.timestamp).forEach(model => {
                     const item = document.createElement('div');
                     item.className = 'saved-model-item';
-                    
                     const nameSpan = document.createElement('div');
                     nameSpan.className = 'saved-model-name';
                     nameSpan.textContent = model.name;
@@ -981,7 +965,6 @@
                         fileLabel.textContent = `Wczytano z pamięci: ${model.name}`;
                         setTimeout(() => loadModel(model.data, model.name), 50);
                     };
-
                     const delBtn = document.createElement('button');
                     delBtn.className = 'delete-model-btn';
                     delBtn.title = "Usuń z pamięci";
@@ -991,7 +974,6 @@
                         await deleteModelFromDB(model.id);
                         updateSavedModelsUI();
                     };
-
                     item.appendChild(nameSpan);
                     item.appendChild(delBtn);
                     savedModelsList.appendChild(item);
@@ -1001,9 +983,7 @@
             }
         }
 
-        initDB().then(() => {
-            updateSavedModelsUI();
-        }).catch(err => console.error("Błąd bazy danych:", err));
+        initDB().then(() => { updateSavedModelsUI(); }).catch(err => console.error("Błąd bazy danych:", err));
 
         function loadModel(arrayBuffer, filename) {
             currentModel.clear();
@@ -1016,25 +996,20 @@
                     const loader = new GLTFLoader();
                     loader.parse(arrayBuffer, '', (gltf) => {
                         const model = gltf.scene;
-                        
                         model.scale.set(1000, 1000, 1000);
                         model.updateMatrixWorld(true);
-
                         const box = new THREE.Box3().setFromObject(model);
                         const center = box.getCenter(new THREE.Vector3());
                         model.position.sub(center);
                         model.updateMatrixWorld(true);
-
                         const isUnlit = document.getElementById('unlitToggle').checked;
                         const activeMaterial = isUnlit ? basicMaterial : cadMaterial;
                         const shadowsEnabled = document.getElementById('shadowToggle').checked;
-
                         model.traverse((child) => {
                             if (child.isMesh) {
                                 child.material = activeMaterial;
                                 child.castShadow = shadowsEnabled;
                                 child.receiveShadow = shadowsEnabled;
-
                                 if (child.geometry) {
                                     const edgesGeo = new THREE.EdgesGeometry(child.geometry, 15);
                                     const edgesMat = new THREE.LineBasicMaterial({color: 0x334155, linewidth: 1, transparent: true, opacity: 0.5});
@@ -1042,49 +1017,37 @@
                                 }
                             }
                         });
-
                         currentModel.add(model);
-
                         const finalBox = new THREE.Box3().setFromObject(currentModel);
                         const boxSize = finalBox.getSize(new THREE.Vector3());
-                        
                         document.getElementById('dimX').innerText = boxSize.x.toFixed(1);
                         document.getElementById('dimY').innerText = boxSize.y.toFixed(1);
                         document.getElementById('dimZ').innerText = boxSize.z.toFixed(1);
-                        modelInfo.style.display = 'block'; 
-
+                        modelInfo.style.display = 'block';
                         dopasujScene(finalBox);
                         loaderUi.style.display = 'none';
                     });
                 } else {
                     const loader = new STLLoader();
                     const geometry = loader.parse(arrayBuffer);
-
                     geometry.center();
                     geometry.computeVertexNormals();
-
                     const isUnlit = document.getElementById('unlitToggle').checked;
                     const activeMaterial = isUnlit ? basicMaterial : cadMaterial;
                     const shadowsEnabled = document.getElementById('shadowToggle').checked;
-
                     const mesh = new THREE.Mesh(geometry, activeMaterial);
                     mesh.castShadow = shadowsEnabled;
                     mesh.receiveShadow = shadowsEnabled;
-                    
                     const edgesGeo = new THREE.EdgesGeometry(geometry, 15);
                     const edgesMat = new THREE.LineBasicMaterial({color: 0x334155, linewidth: 1, transparent: true, opacity: 0.5});
                     mesh.add(new THREE.LineSegments(edgesGeo, edgesMat));
-                    
                     currentModel.add(mesh);
-
                     geometry.computeBoundingBox();
-                    
                     const boxSize = geometry.boundingBox.getSize(new THREE.Vector3());
                     document.getElementById('dimX').innerText = boxSize.x.toFixed(1);
                     document.getElementById('dimY').innerText = boxSize.y.toFixed(1);
                     document.getElementById('dimZ').innerText = boxSize.z.toFixed(1);
-                    modelInfo.style.display = 'block'; 
-
+                    modelInfo.style.display = 'block';
                     dopasujScene(geometry.boundingBox);
                     loaderUi.style.display = 'none';
                 }
@@ -1095,186 +1058,150 @@
             }
         }
 
-        fileInput.onchange = (e) => {
+        // =============================================
+        // iOS FIX #6: Walidacja tylko po rozszerzeniu (nie MIME)
+        // + reset value umożliwia ponowny wybór tego samego pliku
+        // =============================================
+        fileInput.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (!file) return;
 
-            // Walidacja rozszerzenia pliku dla systemów iOS
             const fileName = file.name.toLowerCase();
-            if (!fileName.endsWith('.stl') && !fileName.endsWith('.glb') && !fileName.endsWith('.gltf')) {
-                alert("Nieobsługiwany format pliku. Proszę wybrać plik .stl, .glb lub .gltf.");
-                e.target.value = ''; // Reset inputu
+            const isValidExt = fileName.endsWith('.stl') || fileName.endsWith('.glb') || fileName.endsWith('.gltf');
+            
+            if (!isValidExt) {
+                alert("Nieobsługiwany format pliku.\n\nProszę wybrać plik .stl, .glb lub .gltf");
+                fileInput.value = '';
                 return;
             }
 
             let shortName = file.name;
-            if(shortName.length > 20) shortName = shortName.substring(0, 17) + '...';
-            fileLabel.textContent = `Wczytano: ${shortName}`;
+            if(shortName.length > 25) shortName = shortName.substring(0, 22) + '...';
+            fileLabel.textContent = `📁 ${shortName}`;
+            fileUploadBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg> Zmień plik`;
             
             loaderUi.style.display = 'block';
             
             const reader = new FileReader();
+            
             reader.onload = async (ev) => {
                 const arrayBuffer = ev.target.result;
-                
                 try {
                     await saveModelToDB(file.name, arrayBuffer);
                     updateSavedModelsUI();
                 } catch (err) {
                     console.error("Nie udało się zapisać w pamięci:", err);
                 }
-
                 loadModel(arrayBuffer, file.name);
             };
+            
             reader.onerror = () => {
-                alert("Błąd odczytu pliku");
+                alert("Błąd odczytu pliku.\n\nSprawdź czy plik nie jest uszkodzony.");
                 loaderUi.style.display = 'none';
             };
+            
+            // iOS FIX #7: readAsArrayBuffer jest poprawnym formatem dla iOS
             reader.readAsArrayBuffer(file);
-        };
+        });
 
         function dopasujScene(box) {
             const sizeVector = box.getSize(new THREE.Vector3());
             globalModelSize = Math.max(sizeVector.x, sizeVector.y, sizeVector.z);
-            
             camera.near = globalModelSize * 0.001;
             camera.far = globalModelSize * 50;
             camera.updateProjectionMatrix();
-            
             initialCameraPos.set(globalModelSize * 1.2, globalModelSize * 0.8, globalModelSize * 1.2);
             camera.position.copy(initialCameraPos);
-            
             controls.target.set(0, 0, 0);
             controls.maxDistance = globalModelSize * 10;
-            
             updateLightPosition();
-            
             dirLight.shadow.camera.near = globalModelSize * 0.01;
             dirLight.shadow.camera.far = globalModelSize * 5;
-            
-            // Poprawka granic cieni
             dirLight.shadow.camera.top = globalModelSize * 1.2; 
             dirLight.shadow.camera.bottom = -globalModelSize * 1.2;
             dirLight.shadow.camera.left = -globalModelSize * 1.2; 
             dirLight.shadow.camera.right = globalModelSize * 1.2;
-            
-            // NORMAL BIAS: Całkowicie likwiduje pasiaste cienie (Shadow Acne) na płaskich profilach.
             dirLight.shadow.normalBias = globalModelSize * 0.002;
-            
             dirLight.shadow.camera.updateProjectionMatrix();
-
             createEnvironment(globalModelSize, box.min.y - (globalModelSize * 0.02));
         }
 
         function calculateSnappedPoint(intersect) {
             if (!intersect || !intersect.point) return new THREE.Vector3();
-            
             const hitPoint = intersect.point;
             const face = intersect.face;
             const object = intersect.object;
-            
-            if (!face || typeof face.a === 'undefined' || typeof face.b === 'undefined' || typeof face.c === 'undefined' || !object || !object.geometry || !object.geometry.attributes.position) {
-                return hitPoint;
-            }
-
+            if (!face || typeof face.a === 'undefined' || !object || !object.geometry || !object.geometry.attributes.position) return hitPoint;
             const posAttr = object.geometry.attributes.position;
             const matrixWorld = object.matrixWorld;
-
             const vA = new THREE.Vector3().fromBufferAttribute(posAttr, face.a).applyMatrix4(matrixWorld);
             const vB = new THREE.Vector3().fromBufferAttribute(posAttr, face.b).applyMatrix4(matrixWorld);
             const vC = new THREE.Vector3().fromBufferAttribute(posAttr, face.c).applyMatrix4(matrixWorld);
-
-            const snapThreshold = globalModelSize * 0.03; 
-
+            const snapThreshold = globalModelSize * 0.03;
             const distA = hitPoint.distanceTo(vA);
             const distB = hitPoint.distanceTo(vB);
             const distC = hitPoint.distanceTo(vC);
             const minDist = Math.min(distA, distB, distC);
-
             if (minDist < snapThreshold) {
                 if (minDist === distA) return vA;
                 if (minDist === distB) return vB;
                 return vC;
             }
-
             const lineAB = new THREE.Line3(vA, vB);
             const lineBC = new THREE.Line3(vB, vC);
             const lineCA = new THREE.Line3(vC, vA);
-
             const ptAB = new THREE.Vector3(); lineAB.closestPointToPoint(hitPoint, true, ptAB);
             const ptBC = new THREE.Vector3(); lineBC.closestPointToPoint(hitPoint, true, ptBC);
             const ptCA = new THREE.Vector3(); lineCA.closestPointToPoint(hitPoint, true, ptCA);
-
             const minEdgeDist = Math.min(hitPoint.distanceTo(ptAB), hitPoint.distanceTo(ptBC), hitPoint.distanceTo(ptCA));
-
             if (minEdgeDist < snapThreshold) {
                 if (minEdgeDist === hitPoint.distanceTo(ptAB)) return ptAB;
                 if (minEdgeDist === hitPoint.distanceTo(ptBC)) return ptBC;
                 return ptCA;
             }
-
             return hitPoint;
         }
 
-        // Oddzielona funkcja rejestrowania punktu pomiarowego (wspólna dla Myszki i Mobile)
         function registerMeasurementPoint(p) {
             measurePoints.push(p);
-            
             const dot = new THREE.Mesh(
                 new THREE.SphereGeometry(1, 16, 16), 
                 new THREE.MeshBasicMaterial({color: 0xdc2626, depthTest: false})
             );
             dot.position.copy(p); 
-            
             const distToCam = camera.position.distanceTo(p);
             dot.scale.setScalar(distToCam * 0.005);
-            
             measurementsGroup.add(dot);
-
             if (measurePoints.length === 2) {
                 const p1 = measurePoints[0], p2 = measurePoints[1];
-                
                 const lineGeo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
                 measurementsGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({color: 0xdc2626, linewidth: 2, depthTest: false})));
-                
                 const distL = p1.distanceTo(p2);
                 const dx = Math.abs(p2.x - p1.x);
                 const dy = Math.abs(p2.y - p1.y); 
                 const dz = Math.abs(p2.z - p1.z);
-
                 const label = document.createElement('div');
                 label.className = 'measurement-label';
-                label.innerHTML = `
-                    <span class="main">${distL.toFixed(2)} mm</span>
-                    <span class="axis">X: ${dx.toFixed(1)} | Y: ${dy.toFixed(1)} | Z: ${dz.toFixed(1)}</span>
-                `;
+                label.innerHTML = `<span class="main">${distL.toFixed(2)} mm</span><span class="axis">X: ${dx.toFixed(1)} | Y: ${dy.toFixed(1)} | Z: ${dz.toFixed(1)}</span>`;
                 labelsContainer.appendChild(label);
-                
                 const midPoint = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
                 htmlLabels.push({ element: label, position: midPoint });
-                
                 measurePoints = [];
             }
         }
 
-        // Zdarzenie podpięte pod nowy przycisk na urządzeniach mobilnych
         document.getElementById('addPointBtn').addEventListener('click', () => {
             if (!isMeasuring || !snapMarker.visible) return;
             registerMeasurementPoint(currentSnappedPoint.clone());
         });
 
-        // --- ZDARZENIA MYSZY (Desktopy) ---
         window.addEventListener('pointermove', (e) => {
             if (!isMeasuring || currentModel.children.length === 0 || isTouchDevice()) return;
-            
             mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
             mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-            
             raycaster.setFromCamera(mouse, camera);
             const hits = raycaster.intersectObject(currentModel, true);
-            
             const validHits = hits.filter(hit => hit && hit.object && hit.object.isMesh && hit.face && typeof hit.face.a !== 'undefined');
-
             if (validHits.length > 0) {
                 currentSnappedPoint = calculateSnappedPoint(validHits[0]);
                 snapMarker.position.copy(currentSnappedPoint);
@@ -1287,33 +1214,24 @@
         });
 
         renderer.domElement.addEventListener('pointerdown', (e) => {
-            if (!isMeasuring || isTouchDevice()) return; // Mobile uzywa przycisku, nie kliknięcia w ekran
+            if (!isMeasuring || isTouchDevice()) return;
             if (e.pointerType === 'mouse' && e.button !== 0) return;
-
             mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
             mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-            
             raycaster.setFromCamera(mouse, camera);
             const hits = raycaster.intersectObject(currentModel, true);
-            
             const validHits = hits.filter(hit => hit && hit.object && hit.object.isMesh && hit.face && typeof hit.face.a !== 'undefined');
-
             if (validHits.length === 0) return;
-
             registerMeasurementPoint(calculateSnappedPoint(validHits[0]));
         });
 
-        // --- PĘTLA ---
         function animate() {
             requestAnimationFrame(animate);
             controls.update();
-
-            // Mierzenie na żywo dla urządzeń mobilnych (strzelanie promieniem z centrum ekranu)
             if (isMeasuring && isTouchDevice() && currentModel.children.length > 0) {
-                raycaster.setFromCamera(new THREE.Vector2(0, 0), camera); // x:0 y:0 to idealny środek ekranu
+                raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
                 const hits = raycaster.intersectObject(currentModel, true);
                 const validHits = hits.filter(hit => hit && hit.object && hit.object.isMesh && hit.face && typeof hit.face.a !== 'undefined');
-
                 if (validHits.length > 0) {
                     currentSnappedPoint = calculateSnappedPoint(validHits[0]);
                     snapMarker.position.copy(currentSnappedPoint);
@@ -1324,20 +1242,15 @@
                     snapMarker.visible = false;
                 }
             }
-            
-            // Aktualizacja pozycji ViewCube
             cubeCamera.position.copy(camera.position).sub(controls.target).normalize().multiplyScalar(6);
             cubeCamera.lookAt(0, 0, 0); 
             cubeRenderer.render(cubeScene, cubeCamera);
-
-            // Animacja ręcznych etykiet
             htmlLabels.forEach(l => {
                 const v = l.position.clone().project(camera);
                 l.element.style.opacity = v.z > 1 ? '0' : '1'; 
                 l.element.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
                 l.element.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight}px`;
             });
-            
             renderer.render(scene, camera);
         }
         animate();
