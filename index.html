@@ -23,6 +23,7 @@
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             user-select: none; 
             color: var(--text-main);
+            touch-action: none; /* Zapobiega przypadkowemu odświeżaniu na telefonach */
         }
 
         /* Przycisk pokazywania/ukrywania menu */
@@ -353,6 +354,50 @@
         .measurement-label span.main { font-weight: 700; color: var(--primary); font-size: 14px; display: block; margin-bottom: 4px;}
         .measurement-label span.axis { color: var(--text-muted); font-size: 11px;}
         
+        /* Wskaźnik celu dla urządzeń mobilnych */
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 24px;
+            height: 24px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 105;
+            display: none;
+        }
+        #crosshair::before, #crosshair::after {
+            content: '';
+            position: absolute;
+            background: var(--danger);
+            border-radius: 2px;
+            box-shadow: 0 0 2px rgba(255,255,255,0.5);
+        }
+        #crosshair::before { top: 11px; left: 0; width: 24px; height: 2px; }
+        #crosshair::after { top: 0; left: 11px; width: 2px; height: 24px; }
+
+        /* Interfejs mierzenia na mobile */
+        #mobileMeasureUI {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            width: 100%;
+            padding: 0 20px;
+            box-sizing: border-box;
+            display: none;
+            justify-content: center;
+            gap: 12px;
+            z-index: 105;
+        }
+        #mobileMeasureUI button {
+            margin: 0;
+            width: auto;
+            padding: 12px 24px;
+            font-size: 14px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            border-radius: 30px;
+        }
+
         /* Wskaźnik ładowania */
         #loader {
             display: none;
@@ -404,7 +449,7 @@
             }
             h3 { font-size: 16px; margin-bottom: 15px; }
             #viewCube {
-                bottom: 12px;
+                bottom: 120px; /* Wyżej by nie zasłaniać przycisków mobilnych */
                 right: 12px;
                 width: 80px;
                 height: 80px;
@@ -427,7 +472,8 @@
         
         <div class="file-upload-wrapper">
             <span class="file-upload-label" id="fileLabel">Kliknij, aby wczytać plik .stl lub .glb</span>
-            <input type="file" id="fileInput" accept=".stl,.glb,.gltf">
+            <!-- Zmieniony atrybut accept wymuszający na iOS i iCloud odblokowanie plików -->
+            <input type="file" id="fileInput" accept=".stl,.glb,.gltf,model/stl,model/gltf-binary,model/gltf+json,application/octet-stream,text/plain,*/*">
         </div>
 
         <!-- Zapisane modele w pamięci -->
@@ -513,6 +559,16 @@
     <div id="labels-container"></div>
     <div id="viewCube"></div>
 
+    <!-- UI Specjalne dla urządzeń mobilnych -->
+    <div id="crosshair"></div>
+    <div id="mobileMeasureUI">
+        <button id="addPointBtn" class="btn-primary" style="margin:0;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+            Dodaj punkt
+        </button>
+        <button id="cancelMeasureBtn" class="btn-secondary" style="margin:0;">Zakończ</button>
+    </div>
+
     <script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
     <script type="importmap"> 
         { 
@@ -528,6 +584,9 @@
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         import { STLLoader } from 'three/addons/loaders/STLLoader.js';
         import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+        // Wykrywanie urządzeń dotykowych
+        const isTouchDevice = () => window.matchMedia("(pointer: coarse)").matches;
 
         // --- INDEXED DB (Zapisywanie w pamięci przeglądarki) ---
         const dbName = 'CADViewerDB';
@@ -668,7 +727,6 @@
         dirLight.castShadow = true;
         dirLight.shadow.mapSize.width = 2048;
         dirLight.shadow.mapSize.height = 2048;
-        // Bazowy mały bias (część zapobiegania trądzikowi cieni)
         dirLight.shadow.bias = -0.0005;
         scene.add(dirLight);
 
@@ -701,7 +759,6 @@
         let globalModelSize = 100;
         let initialCameraPos = new THREE.Vector3(); 
 
-        // Główne materiały (zwiększony polygonOffset likwiduje walkę krawędzi)
         const cadMaterial = new THREE.MeshStandardMaterial({ 
             color: 0xcccccc, 
             roughness: 0.4, 
@@ -761,44 +818,35 @@
             updateLightPosition();
         });
 
-        // Kolory symulujące Pory Dnia
-        const colorSunrise = new THREE.Color(0xff7a00); // Ciepły pomarańczowy wschód
-        const colorNoon = new THREE.Color(0xffffff);    // Czysta biel w południe
-        const colorSunset = new THREE.Color(0xff4500);  // Głęboka czerwień/pomarańcz zachód
+        const colorSunrise = new THREE.Color(0xff7a00); 
+        const colorNoon = new THREE.Color(0xffffff);    
+        const colorSunset = new THREE.Color(0xff4500);  
         const hemiDay = new THREE.Color(0xffffff);
-        const hemiDusk = new THREE.Color(0x4a6eb8);     // Chłodny niebieskawy odcień wieczoru/poranka
+        const hemiDusk = new THREE.Color(0x4a6eb8);     
 
         function updateLightPosition() {
             if(!globalModelSize) return;
 
-            // Kąt od 0 (Wschód) do 180 (Zachód)
             const angleRad = currentLightAngle * Math.PI / 180;
             const radius = globalModelSize * 1.5;
             
-            // X (pozycja horyzontalna) leci od minusa do plusa
-            // Y (wysokość nad modelem) rośnie do połowy i maleje, imitując łuk
             dirLight.position.set(
                 -Math.cos(angleRad) * radius, 
-                Math.sin(angleRad) * radius + (globalModelSize * 0.1), // Minimalna wysokość aby cienie zawsze istniały
-                Math.sin(angleRad) * radius * 0.8 // Wychylenie w Z by lepiej oświetlać z ukosa
+                Math.sin(angleRad) * radius + (globalModelSize * 0.1), 
+                Math.sin(angleRad) * radius * 0.8 
             );
 
-            // Interpolacja Koloru Głównego Światła (Złota godzina -> Pełne słońce -> Złota godzina)
             if (currentLightAngle <= 90) {
                 const t = currentLightAngle / 90;
                 dirLight.color.copy(colorSunrise).lerp(colorNoon, t);
-                // Rano światło jest słabsze, rośnie do południa
                 dirLight.intensity = baseDirLightIntensity * (0.3 + t * 0.7);
             } else {
                 const t = (currentLightAngle - 90) / 90;
                 dirLight.color.copy(colorNoon).lerp(colorSunset, t);
-                // Od południa słabnie ku zachodowi
                 dirLight.intensity = baseDirLightIntensity * (1 - t * 0.7);
             }
             
-            // Zmiana barwy Światła Otoczenia (HemisphereLight) 
-            // Cienie stają się chłodniejsze (niebieskawe) podczas wschodu/zachodu słońca
-            const hemiT = Math.abs(currentLightAngle - 90) / 90; // 0 w południe, 1 na krańcach
+            const hemiT = Math.abs(currentLightAngle - 90) / 90; 
             hemiLight.color.copy(hemiDay).lerp(hemiDusk, hemiT);
         }
 
@@ -864,17 +912,38 @@
             const icon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M2 12l4-4M2 12l4 4M22 12l-4-4M22 12l-4 4"/></svg>';
             this.innerHTML = isMeasuring ? icon + " Tryb Mierzenia: AKTYWNY" : icon + " Tryb Mierzenia: WYŁ";
             
+            const isMobile = isTouchDevice();
+
             if(isMeasuring) {
-                controls.mouseButtons = { LEFT: null, RIGHT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN };
-                controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN }; 
+                if (isMobile) {
+                    // Tryb dotykowy: Pozwala obracać, żeby wycelować celownikiem
+                    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }; 
+                    document.getElementById('crosshair').style.display = 'block';
+                    document.getElementById('mobileMeasureUI').style.display = 'flex';
+                    document.getElementById('helpText').innerHTML = "<b>Mierzenie (Mobile):</b><br>Wyceluj krzyżykiem w krawędź i kliknij 'Dodaj punkt'.";
+                    if (!uiPanel.classList.contains('hidden')) uiPanel.classList.add('hidden'); // Ukrywamy menu by nie przeszkadzało
+                } else {
+                    // Tryb na myszkę
+                    controls.mouseButtons = { LEFT: null, RIGHT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN };
+                    controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN }; 
+                    document.getElementById('helpText').innerHTML = "<b>Tryb Mierzenia Aktywny</b><br>Kursor przyciąga się do krawędzi.<br>Kliknij <b>Lewym Przyciskiem</b> aby postawić punkt.";
+                }
                 if(controls.autoRotate) autoRotateBtn.click();
             } else {
                 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY };
                 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }; 
+                document.getElementById('crosshair').style.display = 'none';
+                document.getElementById('mobileMeasureUI').style.display = 'none';
+                document.getElementById('helpText').innerHTML = "<b>Podgląd:</b> Lewy przycisk (1 palec)<br><b>Przesuwanie:</b> Prawy przycisk (2 palce)<br><b>Mierzenie:</b> Aktywuj i klikaj w krawędzie";
                 snapMarker.visible = false;
                 measurePoints = [];
             }
         };
+
+        document.getElementById('cancelMeasureBtn').addEventListener('click', () => {
+            if(isMeasuring) measureBtn.click();
+            if (uiPanel.classList.contains('hidden')) uiPanel.classList.remove('hidden'); // Pokazujemy znów menu
+        });
 
         document.getElementById('clearBtn').onclick = function() {
             measurementsGroup.clear();
@@ -1030,6 +1099,14 @@
             const file = e.target.files[0];
             if (!file) return;
 
+            // Walidacja rozszerzenia pliku dla systemów iOS
+            const fileName = file.name.toLowerCase();
+            if (!fileName.endsWith('.stl') && !fileName.endsWith('.glb') && !fileName.endsWith('.gltf')) {
+                alert("Nieobsługiwany format pliku. Proszę wybrać plik .stl, .glb lub .gltf.");
+                e.target.value = ''; // Reset inputu
+                return;
+            }
+
             let shortName = file.name;
             if(shortName.length > 20) shortName = shortName.substring(0, 17) + '...';
             fileLabel.textContent = `Wczytano: ${shortName}`;
@@ -1139,43 +1216,8 @@
             return hitPoint;
         }
 
-        window.addEventListener('pointermove', (e) => {
-            if (!isMeasuring || currentModel.children.length === 0) return;
-            
-            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-            
-            raycaster.setFromCamera(mouse, camera);
-            const hits = raycaster.intersectObject(currentModel, true);
-            
-            const validHits = hits.filter(hit => hit && hit.object && hit.object.isMesh && hit.face && typeof hit.face.a !== 'undefined');
-
-            if (validHits.length > 0) {
-                currentSnappedPoint = calculateSnappedPoint(validHits[0]);
-                snapMarker.position.copy(currentSnappedPoint);
-                snapMarker.visible = true;
-                const distToCam = camera.position.distanceTo(currentSnappedPoint);
-                snapMarker.scale.setScalar(distToCam * 0.005);
-            } else {
-                snapMarker.visible = false;
-            }
-        });
-
-        renderer.domElement.addEventListener('pointerdown', (e) => {
-            if (!isMeasuring) return;
-            if (e.pointerType === 'mouse' && e.button !== 0) return;
-
-            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-            
-            raycaster.setFromCamera(mouse, camera);
-            const hits = raycaster.intersectObject(currentModel, true);
-            
-            const validHits = hits.filter(hit => hit && hit.object && hit.object.isMesh && hit.face && typeof hit.face.a !== 'undefined');
-
-            if (validHits.length === 0) return;
-
-            const p = calculateSnappedPoint(validHits[0]);
+        // Oddzielona funkcja rejestrowania punktu pomiarowego (wspólna dla Myszki i Mobile)
+        function registerMeasurementPoint(p) {
             measurePoints.push(p);
             
             const dot = new THREE.Mesh(
@@ -1213,16 +1255,82 @@
                 
                 measurePoints = [];
             }
+        }
+
+        // Zdarzenie podpięte pod nowy przycisk na urządzeniach mobilnych
+        document.getElementById('addPointBtn').addEventListener('click', () => {
+            if (!isMeasuring || !snapMarker.visible) return;
+            registerMeasurementPoint(currentSnappedPoint.clone());
         });
 
+        // --- ZDARZENIA MYSZY (Desktopy) ---
+        window.addEventListener('pointermove', (e) => {
+            if (!isMeasuring || currentModel.children.length === 0 || isTouchDevice()) return;
+            
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObject(currentModel, true);
+            
+            const validHits = hits.filter(hit => hit && hit.object && hit.object.isMesh && hit.face && typeof hit.face.a !== 'undefined');
+
+            if (validHits.length > 0) {
+                currentSnappedPoint = calculateSnappedPoint(validHits[0]);
+                snapMarker.position.copy(currentSnappedPoint);
+                snapMarker.visible = true;
+                const distToCam = camera.position.distanceTo(currentSnappedPoint);
+                snapMarker.scale.setScalar(distToCam * 0.005);
+            } else {
+                snapMarker.visible = false;
+            }
+        });
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            if (!isMeasuring || isTouchDevice()) return; // Mobile uzywa przycisku, nie kliknięcia w ekran
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObject(currentModel, true);
+            
+            const validHits = hits.filter(hit => hit && hit.object && hit.object.isMesh && hit.face && typeof hit.face.a !== 'undefined');
+
+            if (validHits.length === 0) return;
+
+            registerMeasurementPoint(calculateSnappedPoint(validHits[0]));
+        });
+
+        // --- PĘTLA ---
         function animate() {
             requestAnimationFrame(animate);
             controls.update();
+
+            // Mierzenie na żywo dla urządzeń mobilnych (strzelanie promieniem z centrum ekranu)
+            if (isMeasuring && isTouchDevice() && currentModel.children.length > 0) {
+                raycaster.setFromCamera(new THREE.Vector2(0, 0), camera); // x:0 y:0 to idealny środek ekranu
+                const hits = raycaster.intersectObject(currentModel, true);
+                const validHits = hits.filter(hit => hit && hit.object && hit.object.isMesh && hit.face && typeof hit.face.a !== 'undefined');
+
+                if (validHits.length > 0) {
+                    currentSnappedPoint = calculateSnappedPoint(validHits[0]);
+                    snapMarker.position.copy(currentSnappedPoint);
+                    snapMarker.visible = true;
+                    const distToCam = camera.position.distanceTo(currentSnappedPoint);
+                    snapMarker.scale.setScalar(distToCam * 0.005);
+                } else {
+                    snapMarker.visible = false;
+                }
+            }
             
+            // Aktualizacja pozycji ViewCube
             cubeCamera.position.copy(camera.position).sub(controls.target).normalize().multiplyScalar(6);
             cubeCamera.lookAt(0, 0, 0); 
             cubeRenderer.render(cubeScene, cubeCamera);
 
+            // Animacja ręcznych etykiet
             htmlLabels.forEach(l => {
                 const v = l.position.clone().project(camera);
                 l.element.style.opacity = v.z > 1 ? '0' : '1'; 
